@@ -1,5 +1,7 @@
 # Immich Swipe for iOS
 
+> **🚧 App Store Review:** This app is currently under review for publication on the App Store. It should be available in the coming weeks.
+
 ![GitHub License](https://img.shields.io/github/license/markvoronin354/immich-swipe-ios)
 ![Swift](https://img.shields.io/badge/language-Swift-orange)
 ![iOS](https://img.shields.io/badge/platform-iOS%20%7C%20iPadOS-blue)
