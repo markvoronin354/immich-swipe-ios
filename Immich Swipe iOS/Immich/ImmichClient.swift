@@ -185,7 +185,7 @@ nonisolated struct ImmichClient: Sendable {
         do {
             for start in stride(from: 0, to: ids.count, by: 500) {
                 let chunk = Array(ids[start..<min(start + 500, ids.count)])
-                try await sendWithoutResponse(.put, "assets", body: UpdateAssetsRequest(ids: chunk, isFavorite: isFavorite, visibility: visibility, rating: rating))
+                try await sendUpdate("assets", body: UpdateAssetsRequest(ids: chunk, isFavorite: isFavorite, visibility: visibility, rating: rating))
             }
         } catch {
             AppLog.e("AssetRepo", "Failed to update \(ids.count) assets on Immich server: \(error.localizedDescription)", error)
@@ -196,7 +196,7 @@ nonisolated struct ImmichClient: Sendable {
 
     /// Sets the asset's description; an empty string clears it.
     func updateAsset(id: String, description: String) async throws {
-        try await sendWithoutResponse(.put, "assets/\(id)", body: UpdateAssetRequest(description: description))
+        try await sendUpdate("assets/\(id)", body: UpdateAssetRequest(description: description))
     }
 
     /// Sets the asset's rotation. Zero removes the edit (the Android app never sent this case).
@@ -302,7 +302,18 @@ nonisolated struct ImmichClient: Sendable {
     }
 
     private enum Method: String {
-        case get = "GET", post = "POST", put = "PUT", delete = "DELETE"
+        case get = "GET", post = "POST", put = "PUT", patch = "PATCH", delete = "DELETE"
+    }
+
+    /// Updates an asset or assets. Immich 4 takes these as PATCH and dropped the PUT it had before; older
+    /// servers only know PUT. So PATCH goes first, and PUT follows only if the server has no such route.
+    private func sendUpdate(_ path: String, body: any Encodable & Sendable) async throws {
+        do {
+            try await sendWithoutResponse(.patch, path, body: body)
+        } catch ImmichError.http(let status, _) where status == 404 || status == 405 {
+            AppLog.d("Retrofit", "PATCH /\(path) not supported (\(status)); retrying as PUT for an older server")
+            try await sendWithoutResponse(.put, path, body: body)
+        }
     }
 
     private func endpoint(_ path: String, query: [URLQueryItem] = []) -> URL {

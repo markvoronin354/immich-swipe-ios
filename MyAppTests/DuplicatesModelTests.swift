@@ -40,7 +40,7 @@ struct DuplicatesModelTests {
                 [{"duplicateId":"pair","assets":[\(assetJSON("p1", size: 10)),\(assetJSON("p2", size: 20))]},
                  {"duplicateId":"trio","assets":[\(assetJSON("t1", size: 5)),\(assetJSON("t2", size: 50, type: "VIDEO")),\(assetJSON("t3", size: 1, favorite: true))]}]
                 """)
-            case ("DELETE", "/api/assets"), ("PUT", "/api/assets"):
+            case ("DELETE", "/api/assets"), ("PATCH", "/api/assets"):
                 return (204, "")
             default:
                 return (404, "{}")
@@ -268,7 +268,7 @@ struct DuplicatesModelTests {
 
         #expect(model.isFavorite(p1))
         #expect(model.decision(for: p1) == .keep)
-        let update = RoutingServer.requests(host: host).first { $0.method == "PUT" }
+        let update = RoutingServer.requests(host: host).first { $0.method == "PATCH" }
         #expect(update?.body["isFavorite"] as? Bool == true)
     }
 

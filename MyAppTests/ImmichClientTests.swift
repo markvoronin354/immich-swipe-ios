@@ -198,10 +198,19 @@ struct ImmichClientTests {
         try await client.updateAsset(id: "a1", description: "")
 
         let requests = MockServer.requests
-        #expect(requests.map(\.method) == ["PUT", "PUT"])
+        #expect(requests.map(\.method) == ["PATCH", "PATCH"])
         #expect(requests.allSatisfy { $0.path == "/api/assets/a1" })
         #expect(requests[0].body.contains(#""description":"At the beach""#))
         #expect(requests[1].body.contains(#""description":"""#))
+    }
+
+    @Test func updateFallsBackToPutOnAServerWithoutPatch() async throws {
+        MockServer.reset(responses: [(404, #"{"message":"Cannot PATCH /api/assets"}"#), (204, "")])
+        try await client.updateAssets(ids: ["a1"], visibility: .archive)
+
+        let requests = MockServer.requests
+        #expect(requests.map(\.method) == ["PATCH", "PUT"])
+        #expect(requests.allSatisfy { $0.path == "/api/assets" && $0.body.contains(#""visibility":"archive""#) })
     }
 
     @Test func deleteSendsIDsInBodyAndTrashesByDefault() async throws {
@@ -218,14 +227,14 @@ struct ImmichClientTests {
         MockServer.reset()
         try await client.updateAssets(ids: (0..<1001).map(String.init), visibility: .archive)
         #expect(MockServer.requests.count == 3)
-        #expect(MockServer.requests.allSatisfy { $0.method == "PUT" && $0.body.contains(#""visibility":"archive""#) })
+        #expect(MockServer.requests.allSatisfy { $0.method == "PATCH" && $0.body.contains(#""visibility":"archive""#) })
     }
 
     @Test func updateSendsARatingAndLeavesOutWhatItDoesNotChange() async throws {
         MockServer.reset()
         try await client.updateAssets(ids: ["a1"], rating: 4)
         let request = try #require(MockServer.requests.first)
-        #expect(request.method == "PUT" && request.path == "/api/assets")
+        #expect(request.method == "PATCH" && request.path == "/api/assets")
         #expect(request.body.contains(#""rating":4"#))
         #expect(!request.body.contains("isFavorite") && !request.body.contains("visibility"))
     }

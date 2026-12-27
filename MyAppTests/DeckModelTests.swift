@@ -559,7 +559,7 @@ struct DeckModelTests {
         try await model.rate(photo, stars: 4)
 
         let put = try #require(RoutingServer.requests().first)
-        #expect(put.method == "PUT" && put.path == "/api/assets")
+        #expect(put.method == "PATCH" && put.path == "/api/assets")
         #expect(put.body["rating"] as? Int == 4 && put.body["ids"] as? [String] == [photo.id])
         #expect(model.deck.current?.starRating == 4)
         #expect(model.decidedCount == 0)

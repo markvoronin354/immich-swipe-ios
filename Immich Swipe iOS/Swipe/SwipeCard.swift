@@ -65,10 +65,16 @@ struct SwipeCard: View {
         .onPreferenceChange(SizePillBottomKey.self) { sizePillBottom = $0 }
         // The bars around a fitted asset. Android fills them with the card's container colour, a light grey in
         // light mode (surfaceContainerHighest); dark mode stays black.
-        .background(Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .black : .systemGray5 }))
+        .background(Self.barColor)
         .clipShape(.rect(cornerRadius: 28))
         .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
     }
+
+    /// Made outside the main actor on purpose: SwiftUI resolves dynamic colours on its render thread, and a
+    /// provider closure formed in `body` would be main-actor isolated and trap when called there.
+    private nonisolated static let barColor = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? .black : .systemGray5
+    })
 }
 
 /// Where the size pill ends, measured from the card's top edge. Nothing is reported while there's no pill.

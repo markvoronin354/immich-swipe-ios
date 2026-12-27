@@ -100,7 +100,7 @@ struct ApplyChangesTests {
             switch (method, path) {
             case ("POST", "/api/search/statistics"): return (200, #"{"total":\#(assets.count)}"#)
             case ("POST", "/api/search/metadata"): return (200, #"{"assets":{"items":[\#(page)],"total":\#(assets.count),"nextPage":null,"nextCursor":null}}"#)
-            case ("PUT", "/api/assets"), ("DELETE", "/api/assets"): return (204, "")
+            case ("PATCH", "/api/assets"), ("DELETE", "/api/assets"): return (204, "")
             case ("PUT", _) where path.hasSuffix("/edits"): return (200, "{}")
             default: return (404, "{}")
             }
@@ -167,7 +167,7 @@ struct ApplyChangesTests {
 
     @Test func aRefusedStepIsFlaggedAsAMissingPermission() async throws {
         serve(standardPile(), failStatus: 403) { method, path, body in
-            method == "PUT" && path == "/api/assets" && body["visibility"] as? String == "archive"
+            method == "PATCH" && path == "/api/assets" && body["visibility"] as? String == "archive"
         }
         let model = makeModel()
         await model.load()
@@ -177,7 +177,7 @@ struct ApplyChangesTests {
 
         // A step that fails any other way is not a permission problem.
         serve(standardPile()) { method, path, body in
-            method == "PUT" && path == "/api/assets" && body["visibility"] as? String == "archive"
+            method == "PATCH" && path == "/api/assets" && body["visibility"] as? String == "archive"
         }
         await model.apply()
         #expect(model.lastOutcome?.permissionDenied == false)
@@ -186,7 +186,7 @@ struct ApplyChangesTests {
     @Test func aFailedStepLeavesItsPhotosPendingAndOthersApplied() async throws {
         let archiveWorks = Switch(false)
         serve(standardPile()) { method, path, body in
-            method == "PUT" && path == "/api/assets" && body["visibility"] as? String == "archive" && !archiveWorks.isOn
+            method == "PATCH" && path == "/api/assets" && body["visibility"] as? String == "archive" && !archiveWorks.isOn
         }
         let model = makeModel()
         await model.load()
