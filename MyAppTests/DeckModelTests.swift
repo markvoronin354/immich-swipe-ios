@@ -52,7 +52,11 @@ final class RoutingServer: URLProtocol, @unchecked Sendable {
             }
             stream.close()
         }
-        let body = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        var body = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        // A request without a body, such as a GET, gets its query items instead, so handlers can read them.
+        if body.isEmpty, let url = request.url, let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems {
+            body = Dictionary(items.map { ($0.name, $0.value ?? "") as (String, Any) }, uniquingKeysWith: { first, _ in first })
+        }
         let method = request.httpMethod ?? ""
         let path = request.url?.path() ?? ""
         let host = request.url?.host() ?? ""

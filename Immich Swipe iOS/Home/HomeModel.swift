@@ -42,15 +42,18 @@ final class HomeModel {
         // and "Orphans" add the archived total, as on Android. Without it they count the timeline only.
         let includeArchived = defaults.object(forKey: Setting.Key.includeArchived) as? Bool ?? Setting.Default.includeArchived
         async let albumsResult = Result { try await client.getAllAlbums() }
-        async let allResult = Result { try await Self.count(StatisticsSearch(), includeArchived: includeArchived, client: client) }
+        async let allResult = Result { try await Self.ownCount(includeArchived: includeArchived, client: client) }
         async let orphansResult = Result { try await Self.count(StatisticsSearch(isNotInAlbum: true), includeArchived: includeArchived, client: client) }
         async let duplicatesResult = Result { try await client.getAssetDuplicates().reduce(0) { $0 + $1.assets.count } }
         async let versionResult = Result { try await client.getServerVersion() }
 
+        // A refresh keeps the counts on screen until the new ones are in; a first load shows the server's right away.
+        var loadedAlbums: [Album]?
         switch await albumsResult {
         case .success(let loaded):
             AppLog.i("Home", "Raw album list retrieved: \(loaded.count)")
-            albums = loaded
+            loadedAlbums = loaded
+            if albums.isEmpty { albums = loaded }
             errorMessage = nil
         case .failure(let error) where error is CancellationError:
             wasCancelled = true
@@ -72,9 +75,19 @@ final class HomeModel {
         serverVersion = try? await versionResult.get()
         await refreshProgress()
 
-        // An album's count includes its archived photos, which its deck leaves out without the setting.
-        if !includeArchived, !albums.isEmpty {
-            albums = await Self.withoutArchived(albums, client: client)
+        // An album's count includes other users' photos and, without the setting, archived ones, neither of
+        // which its deck shows.
+        if let loadedAlbums {
+            let refined = await Self.refineCounts(loadedAlbums, userID: userID, includeArchived: includeArchived, client: client)
+            if Task.isCancelled {
+                wasCancelled = true
+                return
+            }
+            albums = refined.albums
+            for (albumID, isEmpty) in refined.nothingToSort {
+                NothingToSort.set(isEmpty, albumID: albumID, userID: userID, defaults: defaults)
+            }
+            nothingToSort = NothingToSort.ids(userID: userID, defaults: defaults)
         }
     }
 
@@ -115,28 +128,66 @@ final class HomeModel {
         return try await timelineCount + archiveCount
     }
 
-    /// Android's `refineAlbumCounts`: each album's count less its archived photos, 15 requests at a time.
-    /// An album whose archive count can't be fetched keeps its count.
-    private nonisolated static func withoutArchived(_ albums: [Album], client: ImmichClient) async -> [Album] {
-        await withTaskGroup(of: (Int, Int).self) { group in
-            var refined = albums
+    /// The user's own photos in their library (Android's `getTotalAssetCount`). Falls back to every searchable
+    /// photo, which includes partners' shared ones, if the server can't say (a key without `timeline.read`).
+    private nonisolated static func ownCount(includeArchived: Bool, client: ImmichClient) async throws -> Int {
+        do {
+            return try await client.ownedAssetCount(visibility: includeArchived ? nil : .timeline)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            AppLog.w("AssetRepo", "Could not count the user's own assets: \(error.localizedDescription)")
+            return try await count(StatisticsSearch(), includeArchived: includeArchived, client: client)
+        }
+    }
+
+    /// Albums with their counts, and per album whether all its photos are someone else's (left out if unknown).
+    nonisolated struct RefinedAlbums: Sendable {
+        var albums: [Album]
+        var nothingToSort: [String: Bool] = [:]
+    }
+
+    /// Android's `refineAlbumCounts`: each album counts only the photos the user owns, and archived ones only with
+    /// the setting, 15 requests at a time. Shared albums would otherwise never be finished.
+    nonisolated static func refineCounts(_ albums: [Album], userID: String, includeArchived: Bool, client: ImmichClient) async -> RefinedAlbums {
+        await withTaskGroup(of: (Int, Int, Bool?).self) { group in
+            var refined = RefinedAlbums(albums: albums)
             var next = 0
             func addNext() {
                 guard next < albums.count else { return }
                 let index = next
-                let id = albums[index].id
+                let album = albums[index]
                 next += 1
                 group.addTask {
-                    let archived = (try? await client.searchAssetStatistics(StatisticsSearch(albumIds: [id], visibility: .archive))) ?? 0
-                    return (index, archived)
+                    let (count, nothingToSort) = await refinedCount(of: album, userID: userID, includeArchived: includeArchived, client: client)
+                    return (index, count, nothingToSort)
                 }
             }
             for _ in 0..<15 { addNext() }
-            for await (index, archived) in group {
-                refined[index].assetCount = max(refined[index].assetCount - archived, 0)
+            for await (index, count, nothingToSort) in group {
+                refined.albums[index].assetCount = count
+                if let nothingToSort { refined.nothingToSort[albums[index].id] = nothingToSort }
                 addNext()
             }
             return refined
+        }
+    }
+
+    /// One album's count of the user's own photos, and whether it has none at all (nil: unknown). If the server
+    /// can't say, the album's count less its archived photos, as before.
+    private nonisolated static func refinedCount(of album: Album, userID: String, includeArchived: Bool, client: ImmichClient) async -> (Int, Bool?) {
+        guard album.assetCount > 0 else { return (album.assetCount, nil) }
+        do {
+            let count = try await client.ownedAssetCount(albumID: album.id, userID: userID, visibility: includeArchived ? nil : .timeline)
+            // With archived photos left out, 0 can also mean all of the user's photos are archived.
+            guard count == 0 else { return (count, false) }
+            guard !includeArchived else { return (0, true) }
+            return (0, try await client.ownedAssetCount(albumID: album.id, userID: userID) == 0)
+        } catch {
+            AppLog.w("AlbumRepository", "Could not count the user's own photos in album \(album.id): \(error.localizedDescription)")
+            guard !includeArchived else { return (album.assetCount, nil) }
+            let archived = (try? await client.searchAssetStatistics(StatisticsSearch(albumIds: [album.id], visibility: .archive))) ?? 0
+            return (max(album.assetCount - archived, 0), nil)
         }
     }
 

@@ -57,14 +57,15 @@ Known gaps, both minor:
 
 ## Phase 2: correct counts
 
-### 2.1 Count only your own photos on Home (684a8e7)
-- [ ] `Home/HomeModel.swift:101-141`: count the photos you own for each album and for "All Photos", as
-  Android does (`timeline/buckets` with `userId`). Fall back to `assetCount` if the server can't tell.
-- [ ] List albums with none of your photos as "Nothing to sort" without opening them first (today that only
-  happens in `DeckModel.swift:289-296`).
-- [ ] On refresh, keep the last counts until the new ones arrive (`HomeModel.swift:53` puts the raw counts
-  back first).
-- [ ] Tests in `MyAppTests/HomeSectionsTests.swift`.
+### 2.1 Count only your own photos on Home (684a8e7). Done
+- [x] `ImmichClient.ownedAssetCount` sums `GET /api/timeline/buckets` (with `albumId`, `userId`, `visibility`).
+  "All Photos" and every album now count the photos you own, and archived ones only with the setting. If the
+  server can't say, the old counts are used. That includes a key without `timeline.read`, which Android
+  doesn't list as needed either.
+- [x] Albums with none of your photos are recorded as "Nothing to sort" without being opened.
+- [x] A refresh keeps the last album counts on screen until the new ones are in.
+- [x] Tests in `HomeSectionsTests` (`HomeModelArchiveCountTests`). The fake server now passes a GET's query
+  items to handlers as the body.
 
 ### 2.2 Exact album totals and cache reuse for big albums (c35554e)
 - [ ] After a full load, save the server count and the number of photos you can sort (the iOS version of

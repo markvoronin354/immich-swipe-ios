@@ -165,4 +165,73 @@ struct HomeModelArchiveCountTests {
         #expect(model.counts.orphans == 20)
         #expect(model.albums.first?.assetCount == 6)
     }
+
+    /// A shared album "s" of 10 photos, 4 of them the user's (1 archived), and "o" of 5 photos, none the user's.
+    /// The user owns 80 timeline and 5 archived photos in all.
+    private func serveOwnCounts() {
+        RoutingServer.route(host: Self.host) { method, path, query in
+            switch (method, path) {
+            case ("GET", "/api/albums"):
+                return (200, #"[{"id":"s","albumName":"S","assetCount":10},{"id":"o","albumName":"O","assetCount":5}]"#)
+            case ("GET", "/api/timeline/buckets"):
+                let timelineOnly = query["visibility"] as? String == "timeline"
+                let owned: Int = switch query["albumId"] as? String {
+                case "s": timelineOnly ? 3 : 4
+                case "o": 0
+                default: timelineOnly ? 80 : 85
+                }
+                // Split over two months, as the server sends them.
+                return (200, #"[{"timeBucket":"2024-02-01","count":\#(owned / 2)},{"timeBucket":"2024-01-01","count":\#(owned - owned / 2)}]"#)
+            case (_, "/api/search/statistics"):
+                return (200, #"{"total":999}"#)
+            case ("GET", "/api/duplicates"):
+                return (200, "[]")
+            default:
+                return (404, "{}")
+            }
+        }
+    }
+
+    @Test func countsOnlyTheUsersOwnPhotos() async throws {
+        serveOwnCounts()
+        let model = try makeModel()
+        await model.load()
+        #expect(model.counts.all == 85)
+        #expect(model.albums.map(\.assetCount) == [4, 0])
+        #expect(model.nothingToSort == ["o"], "an album of other people's photos is done without opening it")
+        let asked = RoutingServer.requests(host: Self.host).filter { $0.path == "/api/timeline/buckets" && $0.body["albumId"] != nil }
+        #expect(asked.allSatisfy { $0.body["userId"] as? String == "u" })
+    }
+
+    @Test func countsOnlyTheUsersOwnTimelinePhotosWithoutArchives() async throws {
+        defaults.set(false, forKey: Setting.Key.includeArchived)
+        serveOwnCounts()
+        let model = try makeModel()
+        await model.load()
+        #expect(model.counts.all == 80)
+        #expect(model.albums.map(\.assetCount) == [3, 0])
+        #expect(model.nothingToSort == ["o"])
+    }
+
+    @Test func aRefreshKeepsTheCountsUntilTheNewOnesAreIn() async throws {
+        serveOwnCounts()
+        let model = try makeModel()
+        await model.load()
+        // The album list now answers at once, but its counts take a while.
+        RoutingServer.route(host: Self.host) { method, path, query in
+            switch (method, path) {
+            case ("GET", "/api/albums"):
+                return (200, #"[{"id":"s","albumName":"S","assetCount":10},{"id":"o","albumName":"O","assetCount":5}]"#)
+            case ("GET", "/api/timeline/buckets"):
+                if query["albumId"] != nil { Thread.sleep(forTimeInterval: 0.3) }
+                return (200, #"[{"timeBucket":"2024-01-01","count":4}]"#)
+            default:
+                return (200, "[]")
+            }
+        }
+        let refresh = Task { await model.load() }
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(model.albums.map(\.assetCount) == [4, 0], "not the server's raw 10 and 5")
+        await refresh.value
+    }
 }

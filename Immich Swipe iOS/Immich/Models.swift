@@ -194,6 +194,11 @@ nonisolated struct User: Codable, Hashable, Identifiable, Sendable {
     var quotaSizeInBytes: Int64?
 }
 
+/// One month of `GET /api/timeline/buckets`.
+nonisolated struct TimeBucket: Decodable, Sendable {
+    var count: Int
+}
+
 /// What `GET /api-keys/me` says about the key in use.
 nonisolated struct ApiKeyInfo: Decodable, Sendable {
     var permissions: [String]?
