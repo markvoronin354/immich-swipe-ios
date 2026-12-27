@@ -95,8 +95,9 @@ struct HomeView: View {
         }
         .refreshable { await model.load() }
         .task { if !model.hasLoaded { await model.load() } }
-        // The counts change with "Include external archives", so Home reloads, as on Android.
-        .task(id: includeArchived) { if model.hasLoaded { await model.load() } }
+        // The counts change with "Include external archives", so Home reloads, as on Android. Only on a change:
+        // `.task(id:)` would also run, and load everything again, each time Home reappears.
+        .onChange(of: includeArchived) { Task { await model.load() } }
         .task { await model.refreshAfterReturning() }
     }
 }

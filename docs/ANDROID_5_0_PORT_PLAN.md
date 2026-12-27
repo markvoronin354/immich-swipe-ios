@@ -67,17 +67,24 @@ Known gaps, both minor:
 - [x] Tests in `HomeSectionsTests` (`HomeModelArchiveCountTests`). The fake server now passes a GET's query
   items to handlers as the body.
 
-### 2.2 Exact album totals and cache reuse for big albums (c35554e)
-- [ ] After a full load, save the server count and the number of photos you can sort (the iOS version of
-  Android's `album_sync_state`).
-- [ ] `Swipe/DeckModel.swift:164`, `:353`: compare the cache to those saved numbers, so an unchanged
-  multi-page album opens from the cache even when other people's or hidden photos come after page 1.
+### 2.2 Exact album totals and cache reuse for big albums (c35554e). Done
+- [x] `AssetListCache` keeps a `SyncState` for each listing: the server's raw total and how many photos the
+  last complete load kept. It's saved only when the statistics call worked, because without it a newer
+  server's search total is just the page size.
+- [x] `DeckModel.loadListing` trusts the saved listing when the raw total hasn't changed and nothing was
+  dropped since, so multi-page albums with other people's or hidden photos past page 1 open from the cache.
+  While paging, the total is the last count moved by the server's change, and it's exact after a full pass.
+- [ ] Known gap: if another user removes a photo while you add one past page 1, the raw total stays the same
+  and the new photo is missed until the next change. Albums with only your own photos already had this.
+  Comparing the album's `updatedAt` would close it.
 
 ### 2.3 Refresh Home counts after changes are applied (013ee76). Done
 - [x] `DeckModel` and `DuplicatesModel` have an `onServerChange` callback. It's called after a delete, archive
   or lock is applied, a photo is added to an album or one is created, or duplicates are trashed.
 - [x] `HomeModel.refreshAfterReturning()` reloads everything when Home reappears after such a change, and
   otherwise only reads local progress, as before.
+- [x] Follow-up: `.task(id: includeArchived)` already reloaded Home on every return, so the two loaded at once.
+  It's now an `onChange`, and a cancelled reload keeps the "server changed" flag.
 
 ### 2.4 Backups off the main thread (512bd87). Done
 - [x] Export reads and encodes on a background context (`exportBackupInBackground`).

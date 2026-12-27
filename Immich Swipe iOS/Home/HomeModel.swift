@@ -31,7 +31,9 @@ final class HomeModel {
     }
 
     /// Fetches albums, counts and version from the server in parallel, then refreshes local progress.
-    func load() async {
+    /// Returns false if it was cancelled before it finished.
+    @discardableResult
+    func load() async -> Bool {
         isLoading = true
         // Leaving the screen cancels the load. That says nothing about the server, so it records no error and
         // doesn't count as loaded: the screen loads again when it comes back.
@@ -59,7 +61,7 @@ final class HomeModel {
             errorMessage = nil
         case .failure(let error) where error is CancellationError:
             wasCancelled = true
-            return
+            return false
         case .failure(let error):
             AppLog.e("Home", "Error during initial loading", error)
             errorMessage = await Self.message(for: error, client: client)
@@ -67,7 +69,7 @@ final class HomeModel {
         let (all, orphans, duplicates) = await (allResult, orphansResult, duplicatesResult)
         if Task.isCancelled {
             wasCancelled = true
-            return
+            return false
         }
         counts = HomeSections.CollectionCounts(
             all: Self.value(of: all, failure: "Could not load the total asset count"),
@@ -83,7 +85,7 @@ final class HomeModel {
             let refined = await Self.refineCounts(loadedAlbums, userID: userID, includeArchived: includeArchived, client: client)
             if Task.isCancelled {
                 wasCancelled = true
-                return
+                return false
             }
             albums = refined.albums
             for (albumID, isEmpty) in refined.nothingToSort {
@@ -91,6 +93,7 @@ final class HomeModel {
             }
             nothingToSort = NothingToSort.ids(userID: userID, defaults: defaults)
         }
+        return true
     }
 
     /// A 403 means the API key lacks a permission: name the missing ones instead of showing "HTTP 403".
@@ -202,7 +205,8 @@ final class HomeModel {
     func refreshAfterReturning() async {
         if serverChanged, hasLoaded {
             serverChanged = false
-            await load()
+            // Left again before it finished: still out of date.
+            if await !load() { serverChanged = true }
         } else {
             await refreshProgress()
         }
