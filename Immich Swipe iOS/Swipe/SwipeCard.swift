@@ -554,9 +554,33 @@ nonisolated struct SwipeIntent: Equatable {
     }
 }
 
+/// One haptic for an action taken with a button, a key, a tap or a flick too short to reach the stamp (Android's
+/// `act`). A longer drag has its own, played by the stamp as it crosses the threshold, so letting go plays nothing more.
+struct ActionFeedback: Equatable {
+    private(set) var action: SwipeAction?
+    private var serial = 0
+
+    mutating func signal(_ action: SwipeAction) {
+        self.action = action
+        serial += 1
+    }
+}
+
+extension SwipeAction {
+    /// Tells the actions apart by feel, as on Android (`hapticType`): a heavy bump for delete, a click for undo and
+    /// a light tick for the rest.
+    var feedback: SensoryFeedback {
+        switch self {
+        case .delete: .impact(weight: .heavy)
+        case .undo: .impact(flexibility: .rigid)
+        case .keep, .archive, .lock, .favorite, .details, .album, .rating: .selection
+        }
+    }
+}
+
 /// The action's word shown while dragging, after Android's `IndicatorBadge`: the bare word in heavy rounded
-/// type and the action's colour, with no container. It springs in from 60% and pops to 112%, with a tick,
-/// once the drag is far enough to commit.
+/// type and the action's colour, with no container. It springs in from 60% and pops to 112%, with the action's
+/// haptic, once the drag is far enough to commit.
 struct IntentStamp: View {
     let action: SwipeAction
     /// True once letting go would carry out the action.
@@ -574,7 +598,7 @@ struct IntentStamp: View {
             .scaleEffect(hasAppeared ? (isCommitted ? 1.12 : 1) : 0.6)
             .animation(.spring(duration: 0.35, bounce: 0.4), value: hasAppeared)
             .animation(.spring(duration: 0.35, bounce: 0.4), value: isCommitted)
-            .sensoryFeedback(.selection, trigger: isCommitted) { _, committed in committed }
+            .sensoryFeedback(action.feedback, trigger: isCommitted) { _, committed in committed }
             .onAppear { hasAppeared = true }
             .accessibilityHidden(true)
     }

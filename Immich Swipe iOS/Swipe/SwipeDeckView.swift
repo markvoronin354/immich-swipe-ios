@@ -138,7 +138,7 @@ struct SwipeDeckView: View {
                 .frame(minWidth: 700, minHeight: 500)
         }
         #endif
-        .sensoryFeedback(.impact(weight: .light), trigger: model.decidedCount)
+        .sensoryFeedback(trigger: motion.feedback) { _, new in new.action?.feedback }
         // Arrow keys swipe. On the Mac the bar's hidden shortcut buttons don't get bare arrows, so the screen takes them.
         .focusable()
         .focused($deckHasFocus)
@@ -974,6 +974,11 @@ final class CardMotion {
     /// The card's height, so a swipe up or down can carry it clear of the screen.
     var cardHeight: CGFloat = 0
 
+    /// The haptic for the last action taken without dragging the card.
+    private(set) var feedback = ActionFeedback()
+
+    func signal(_ action: SwipeAction) { feedback.signal(action) }
+
     /// Distance and speed past which a drag commits (spec §3.2, Android pixels converted to points).
     static let distanceThreshold: CGFloat = 100
     static let velocityThreshold: CGFloat = 500
@@ -981,8 +986,9 @@ final class CardMotion {
     /// Favourites the current photo. With auto-advance on, favouriting also keeps it and moves on.
     func toggleFavorite(in model: DeckModel, autoAdvance: Bool) {
         guard let asset = model.deck.current else { return }
+        signal(.favorite)
         model.toggleFavoriteForCurrent()
-        if autoAdvance, model.isFavorite(asset) { fly(.keep, toward: .trailing, in: model) }
+        if autoAdvance, model.isFavorite(asset) { fly(.keep, toward: .trailing, in: model, signals: false) }
     }
 
     /// Decides what a released drag means, as on Android (`SwipeCard.kt`): a pull down or up runs that
@@ -1002,7 +1008,7 @@ final class CardMotion {
         } else if isPullDown, swipes.down != .undo {
             fly(swipes.down, toward: .bottom, in: model)
         } else if isPullDown, model.deck.canUndo {
-            undo(in: model)
+            fly(.undo, toward: .bottom, in: model)
         } else if isPullUp {
             fly(swipes.up, toward: .top, in: model)
         } else if x > Self.distanceThreshold || (vx > Self.velocityThreshold && x > -20) {
@@ -1045,8 +1051,17 @@ final class CardMotion {
 
     /// Throws the card off screen towards the edge, then carries out the action and brings the next card in
     /// place. Undo pulls the previous card back instead, and Details, Album and Rating only settle the card.
-    func fly(_ action: SwipeAction, toward edge: Edge, in model: DeckModel) {
+    /// Plays the action's haptic when `signals`, unless the card was dragged past the threshold, where the stamp
+    /// already played it. So a button, a key, a tap or a quick flick each get one.
+    func fly(_ action: SwipeAction, toward edge: Edge, in model: DeckModel, signals: Bool = true) {
         guard !isFlying, let assetID = model.deck.current?.id else { return }
+        let travel = switch edge {
+        case .bottom: offset.height
+        case .top: -offset.height
+        case .trailing: offset.width
+        case .leading: -offset.width
+        }
+        if signals, travel < Self.distanceThreshold, action != .undo || model.deck.canUndo { signal(action) }
         switch action {
         case .undo where model.deck.canUndo:
             undo(in: model)
@@ -1233,9 +1248,12 @@ private struct DeckBottomBar: View {
                     .glassEffect(.regular, in: .capsule)
             }
             HStack(spacing: 0) {
-                BarButton(title: "Undo", systemImage: "arrow.uturn.backward", showsTitle: showsTitles) { model.undo() }
-                    .keyboardShortcut("z", modifiers: .command)
-                    .disabled(!model.deck.canUndo)
+                BarButton(title: "Undo", systemImage: "arrow.uturn.backward", showsTitle: showsTitles) {
+                    motion.signal(.undo)
+                    model.undo()
+                }
+                .keyboardShortcut("z", modifiers: .command)
+                .disabled(!model.deck.canUndo)
                 ForEach(shownButtons, id: \.self) { button in
                     middleButton(button, current: current, showsTitle: showsTitles)
                         .disabled(current == nil)

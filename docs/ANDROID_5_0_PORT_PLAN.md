@@ -101,9 +101,13 @@ Known gaps, both minor:
 
 ## Phase 3: small features
 
-### 3.1 Different haptics per action (9c5b009)
-- [ ] `Swipe/SwipeDeckView.swift:141`, `SwipeCard.swift`, `FullscreenViewer.swift`: heavy impact for delete,
-  a click for undo, a light tick for everything else, on swipes and on toolbar buttons.
+### 3.1 Different haptics per action (9c5b009). Done
+- [x] `SwipeAction.feedback`: a heavy impact for delete, a rigid click for undo, a light tick for the rest.
+- [x] A drag plays it once, from the stamp, when it crosses the threshold. Letting go plays nothing more.
+- [x] Buttons, keys, edge taps, VoiceOver actions and flicks too short to reach the stamp play it when they
+  act (`CardMotion.fly`, and `swipe` in the viewer). Favourite with auto-advance plays only once.
+- [x] The old light tick on every decision is gone, and so is the viewer's tick whenever the shown photo's
+  favourite state changed.
 
 ### 3.2 Tilt from where the photo is grabbed (b52d001)
 - [ ] `Swipe/SwipeDeckView.swift:725`: scale the tilt by where the drag started (`:857` already reads it).

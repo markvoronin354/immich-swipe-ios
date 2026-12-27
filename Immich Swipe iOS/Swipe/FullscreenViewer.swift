@@ -34,6 +34,8 @@ struct FullscreenViewer: View {
     @State private var ratingAsset: Asset?
     /// While the photo brought back by a swipe down rises in from below, so it shows no badge.
     @State private var isRestoring = false
+    /// The haptic for the last action taken with a button or a tap. A drag gets its own from the stamp.
+    @State private var feedback = ActionFeedback()
 
     /// 150 px: past this a released drag swipes.
     fileprivate static let swipeDistance: CGFloat = 60
@@ -88,6 +90,7 @@ struct FullscreenViewer: View {
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         #endif
+        .sensoryFeedback(trigger: feedback) { _, new in new.action?.feedback }
         .animation(.easeInOut(duration: 0.2), value: isHolding)
         .animation(.easeInOut(duration: 0.2), value: controlsVisible)
         .sheet(item: $infoAsset) { asset in
@@ -137,8 +140,14 @@ struct FullscreenViewer: View {
             drag: drag,
             swipe: { swipe($0, toward: $1) },
             close: { dismiss() },
-            undo: { model.undo() },
-            favorite: { model.toggleFavoriteForCurrent() },
+            undo: {
+                if model.deck.canUndo { feedback.signal(.undo) }
+                model.undo()
+            },
+            favorite: {
+                feedback.signal(.favorite)
+                model.toggleFavoriteForCurrent()
+            },
             mute: { videoPlayer.toggleMute() },
             toggleLivePhoto: { livePhotoPlayer.toggle(asset, using: model.client) },
             fullResolution: { model.toggleFullResolution(keepWhileSwiping: prefs.keepFullResolution) },
@@ -204,6 +213,7 @@ struct FullscreenViewer: View {
     /// page is already in place underneath.
     private func swipe(_ action: SwipeAction, toward edge: Edge) {
         guard !isFlying, !isHolding, let assetID = model.deck.current?.id else { return }
+        if dragOffset == .zero { feedback.signal(action) }
         isFlying = true
         let target: CGSize = switch edge {
         case .trailing: CGSize(width: Self.flyDistance, height: 0)
@@ -587,7 +597,6 @@ private struct ViewerControls: View {
                 action: actions.favorite
             )
             .accessibilityAddTraits(isFavorite ? .isSelected : [])
-            .sensoryFeedback(.selection, trigger: isFavorite)
             .frame(maxWidth: .infinity)
 
             ZStack {
