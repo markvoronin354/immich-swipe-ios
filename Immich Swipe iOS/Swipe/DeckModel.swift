@@ -710,8 +710,10 @@ final class DeckModel {
         if let index = deck.assets.firstIndex(where: { $0.id == id }) { deck.move(to: index) }
     }
 
-    /// Removes one decision from the review list without moving the deck.
+    /// Removes one decision from the review list without moving the deck. Not while applying: the plan being
+    /// sent was made before, so the change would still reach the server.
     func removeDecision(for assetID: String) {
+        guard !isApplying else { return }
         deck.removeDecision(for: assetID)
         undoSwipeFavorite(assetID)
         lastOutcome = nil

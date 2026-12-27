@@ -42,6 +42,8 @@ struct DeckReviewSheet: View {
                                             model.removeDecision(for: asset.id)
                                         }
                                         .tint(.blue)
+                                        // `.deleteDisabled` doesn't cover custom swipe actions.
+                                        .disabled(model.isApplying)
                                     }
                                     .deleteDisabled(model.isApplying)
                             }

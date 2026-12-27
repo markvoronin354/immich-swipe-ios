@@ -167,6 +167,24 @@ struct ApplyChangesTests {
         #expect(model.serverTotal == 3)
     }
 
+    @Test func aDecisionCantBeRemovedWhileApplying() async throws {
+        // The archive is slow to answer, so the apply is still running when the review list's Undo is used.
+        serve(standardPile()) { method, _, body in
+            if method == "PATCH", body["visibility"] as? String == "archive" { Thread.sleep(forTimeInterval: 0.3) }
+            return false
+        }
+        let model = makeModel()
+        await model.load()
+        model.decide(.archive) // a
+
+        let applying = Task { await model.apply() }
+        while !model.isApplying { await Task.yield() }
+        model.removeDecision(for: "a")
+        #expect(model.deck.decision(for: "a") == .archive, "the plan being sent already has it")
+        await applying.value
+        #expect(model.lastOutcome?.archivedIDs == ["a"])
+    }
+
     @Test func aRefusedStepIsFlaggedAsAMissingPermission() async throws {
         serve(standardPile(), failStatus: 403) { method, path, body in
             method == "PATCH" && path == "/api/assets" && body["visibility"] as? String == "archive"
