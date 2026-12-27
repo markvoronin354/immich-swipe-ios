@@ -139,11 +139,18 @@ Known gaps, both minor:
   existing 36 pt floor (85% is 40.8 pt). The swipe badge keeps clear of the bigger buttons.
 - [x] Symbols are drawn with a font of the button's size instead of being stretched, so they stay sharp.
 
-### 3.6 Hide the card's buttons until you tap (05cc06f, 00ef792)
-- [ ] A setting in `Settings.swift` / `InteractionsSettingsView.swift`. When it's on, each new card starts
-  with its buttons hidden (`SwipeDeckView.swift:487`, `:561-585` already hide them on a long press).
-- [ ] Slide the corner buttons off to the side, and the pills past the nearest edge, fading as they go
-  instead of only fading. They come back the same way. Also the video and LIVE pills (`DeckVideoPlayer.swift`).
+### 3.6 Hide the card's buttons until you tap (05cc06f, 00ef792). Done
+- [x] `Settings/Settings.swift`: `CornerButtonVisibility` (Shown / Hidden) under Android's `button_visibility`
+  key, default Shown. A "Button Visibility" section on the Action Buttons screen, with a footer that changes
+  with the choice. "Reset to defaults" resets it. es/fr strings added.
+- [x] `Swipe/CardControlsState.swift`: Android's `CardControlsState`, kept by the card stack for every card.
+  With Hidden, a tap in the middle (once it can't become a double tap) brings up the corner buttons for 3 s
+  after the last touch; a finger on the card or open details keeps them. The long press still hides
+  everything, and the next tap brings it all back. With VoiceOver or Switch Control on the buttons stay.
+  Touches come from `CardPinchGesture`'s tracker, which also sees those on the buttons.
+- [x] The corner buttons slide off to the side (a row up or down) and the size, video and LIVE pills past the
+  nearest edge, fading as they go, and come back the same way. Fade only with Reduce Motion. Pills move into
+  the room of buttons that hid by themselves. Tests in `MyAppTests/CardControlsStateTests.swift`.
 
 ---
 

@@ -483,8 +483,14 @@ private struct CardStack: View {
     @GestureState private var isDragActive = false
     /// Albums holding the current card, fetched the first time its panel opens.
     @State private var albums: (assetID: Asset.ID, names: [String])?
-    /// Hidden by a long press until the next tap, and kept hidden from card to card, as on Android.
-    @State private var controlsHidden = false
+    /// Hidden by a long press until the next tap, or the corner buttons until a tap brings them up, kept from
+    /// card to card, as on Android.
+    @State private var controls = CardControlsState()
+    /// Counts the taps that bring the corner buttons up or send them away, for their haptic. The timer that
+    /// hides them again plays none.
+    @State private var peekTaps = 0
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
     /// From the long press until just after the finger lifts, so lifting it isn't also taken as a tap.
     @State private var isLongPressing = false
 
@@ -501,12 +507,17 @@ private struct CardStack: View {
 
     private var isZoomed: Bool { zoom > Self.zoomedThreshold }
 
+    /// Whether the corner buttons only come up for a few seconds after a tap.
+    private var autoHidesButtons: Bool {
+        prefs.buttonVisibility.hidesButtons(assistiveTechnologyOn: voiceOverEnabled || switchControlEnabled)
+    }
+
     var body: some View {
         ZStack {
             if let next = motion.heldBackCard ?? model.deck.upcoming(1).first {
                 // Grows and brightens as the top card is dragged aside, as on Android (`SwipeCard.kt`), so it
                 // is already full size when the top card leaves and takes its place without a jump.
-                SwipeCard(asset: next, imageRequest: model.previewRequest(for: next), rotation: model.rotation(of: next), imageRevision: model.imageRevision, actions: backCardActions(for: next), controlsHidden: controlsHidden)
+                SwipeCard(asset: next, imageRequest: model.previewRequest(for: next), rotation: model.rotation(of: next), imageRevision: model.imageRevision, actions: backCardActions(for: next), controlsVisibility: controls.visibility(autoHide: autoHidesButtons))
                     .scaleEffect(0.85 + 0.15 * backCardProgress)
                     .opacity(0.6 + 0.4 * backCardProgress)
                     .allowsHitTesting(false)
@@ -536,7 +547,7 @@ private struct CardStack: View {
                 .rotationEffect(tilt)
                 .gesture(drag)
                 .background {
-                    CardPinchGesture(onBegan: beginPinch, onChanged: pinch, onEnded: endTouches)
+                    CardPinchGesture(onTouchDown: { if autoHidesButtons { controls.onTouch(isDown: true) } }, onBegan: beginPinch, onChanged: pinch, onEnded: endTouches)
                 }
                 .onGeometryChange(for: CGSize.self) { $0.size } action: {
                     cardSize = $0
@@ -558,14 +569,19 @@ private struct CardStack: View {
                     onTap: { x in
                         if isLongPressing {
                             return
-                        } else if controlsHidden {
-                            // The tap only brings the controls back.
-                            controlsHidden = false
+                        } else if controls.allHidden {
+                            // The tap only brings the controls back, buttons that hide by themselves for a while.
+                            controls.showAll()
                         } else if panelProgress > 0.1 {
                             setPanel(open: false)
                         } else if let edge = CardTapRules.edge(atX: x, width: cardSize.width, tapToSwipe: prefs.tapToSwipe) {
                             // Videos only pause from their time pill, as on Android.
                             motion.fly(prefs.swipes.action(toward: edge), toward: edge, in: model)
+                        } else if autoHidesButtons {
+                            // A tap that does nothing else brings up the buttons that hide by themselves, or sends
+                            // them away. With double tap on, only once it can't become one, as on Android.
+                            controls.togglePeek()
+                            peekTaps += 1
                         }
                     },
                     onDoubleTap: {
@@ -582,7 +598,7 @@ private struct CardStack: View {
                         .onChanged { value in
                             guard case .second(true, _) = value, !isLongPressing else { return }
                             isLongPressing = true
-                            controlsHidden = true
+                            controls.hideAll()
                         }
                         .onEnded { _ in
                             Task {
@@ -591,7 +607,8 @@ private struct CardStack: View {
                             }
                         }
                 )
-                .sensoryFeedback(trigger: controlsHidden) { _, hidden in hidden ? .impact : .selection }
+                .sensoryFeedback(trigger: controls.allHidden) { _, hidden in hidden ? .impact : .selection }
+                .sensoryFeedback(.selection, trigger: peekTaps)
                 .accessibilityAction(named: Text(prefs.swipes.right.title)) { motion.fly(prefs.swipes.right, toward: .trailing, in: model) }
                 .accessibilityAction(named: Text(prefs.swipes.left.title)) { motion.fly(prefs.swipes.left, toward: .leading, in: model) }
                 .accessibilityAction(named: "Image details") { setPanel(open: true) }
@@ -612,10 +629,9 @@ private struct CardStack: View {
                 Color.clear
                     .overlay {
                         // Gone while the card is a thumbnail over the strip: it follows the card but doesn't shrink.
-                        CardControls(asset: current, actions: controlActions)
-                            .opacity(controlsHidden || isDropping ? 0 : 1)
-                            .allowsHitTesting(!controlsHidden)
-                            .animation(.easeInOut(duration: 0.3), value: controlsHidden || isDropping)
+                        CardControls(asset: current, actions: controlActions, visibility: controls.visibility(autoHide: autoHidesButtons))
+                            .opacity(isDropping ? 0 : 1)
+                            .animation(.easeInOut(duration: 0.3), value: isDropping)
                     }
                     .id(current.id)
                     .opacity(motion.fade)
@@ -654,6 +670,13 @@ private struct CardStack: View {
             }
         }
         .onGeometryChange(for: CGPoint.self) { CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) } action: { stackCenter = $0 }
+        .onChange(of: panelProgress > 0, initial: true) { _, isOpen in controls.isPanelOpen = isOpen }
+        // Buttons a tap brought up hide again a few seconds after it, or after the last touch, as on Android.
+        .task(id: controls.peekCountdown(autoHide: autoHidesButtons)) {
+            guard controls.peekCountdown(autoHide: autoHidesButtons) != nil else { return }
+            do { try await Task.sleep(for: CardControlsState.peekDuration) } catch { return }
+            controls.endPeek()
+        }
     }
 
     /// Springs the panel fully open or shut.
@@ -930,9 +953,12 @@ private struct CardStack: View {
         }
     }
 
-    /// The last finger is up: the photo springs back to where it started, as in the Android app.
+    /// The last finger is up: the photo springs back to where it started, as in the Android app, and buttons a
+    /// tap brought up can start counting down to hiding.
     private func endTouches() {
         isTouching = false
+        // Only buttons that hide by themselves care, so the stack isn't redrawn for every touch otherwise.
+        if autoHidesButtons { controls.onTouch(isDown: false) }
         guard isZoomSession else { return }
         withAnimation(.spring(duration: 0.4, bounce: 0.25)) { resetZoom() }
         // If the swipe drag is still winding down, it clears the session itself.

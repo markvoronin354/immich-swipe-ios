@@ -13,6 +13,7 @@ struct DeckPreferences: DynamicProperty {
     @AppStorage(Setting.Key.immichPosition) var immichPosition = Setting.Default.immichPosition
     @AppStorage(Setting.Key.stackOrientation) var stackOrientation = Setting.Default.stackOrientation
     @AppStorage(Setting.Key.stackStyle) var stackStyle = Setting.Default.stackStyle
+    @AppStorage(Setting.Key.buttonVisibility) var buttonVisibility = Setting.Default.buttonVisibility
     @AppStorage(Setting.Key.actionButtonSize) var actionButtonSize = Setting.Default.actionButtonSize
     @AppStorage(Setting.Key.immichOpenMode) var immichOpenMode = Setting.Default.immichOpenMode
     @AppStorage(Setting.Key.showMuteButton) var showMuteButton = Setting.Default.showMuteButton

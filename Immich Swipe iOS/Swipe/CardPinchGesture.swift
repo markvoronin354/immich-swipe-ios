@@ -25,6 +25,8 @@ import UIKit
 /// The recogniser sits on the window's root view and never claims the touches, so SwiftUI's own gestures
 /// keep working alongside it. Only touches that start inside this view count.
 struct CardPinchGesture: UIViewRepresentable {
+    /// The first finger came down, on the card or anything over it.
+    var onTouchDown: () -> Void = {}
     /// A second finger came down: a zoom has begun.
     var onBegan: () -> Void
     var onChanged: (PinchStep) -> Void
@@ -85,6 +87,7 @@ struct CardPinchGesture: UIViewRepresentable {
         private var hasBegunZoom = false
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            if active.isEmpty { host?.handlers?.onTouchDown() }
             active.append(contentsOf: touches.filter { !active.contains($0) })
             if active.count >= 2, !hasBegunZoom {
                 hasBegunZoom = true
@@ -151,6 +154,7 @@ struct CardPinchGesture: UIViewRepresentable {
 #else
 /// Pinch-to-zoom on the card is touch-only.
 struct CardPinchGesture: View {
+    var onTouchDown: () -> Void = {}
     var onBegan: () -> Void
     var onChanged: (PinchStep) -> Void
     var onEnded: () -> Void

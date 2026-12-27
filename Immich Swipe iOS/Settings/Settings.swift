@@ -144,6 +144,18 @@ nonisolated enum ButtonStackStyle: String, CaseIterable, Sendable {
     case connected = "CONNECTED", separate = "SEPARATE"
 }
 
+/// Whether the buttons in the card's corners are always there, or only for a moment after a tap (Android's
+/// `CornerButtonVisibility`).
+nonisolated enum CornerButtonVisibility: String, CaseIterable, Sendable {
+    case shown = "SHOWN", hidden = "HIDDEN"
+
+    /// Whether the buttons hide by themselves. Not with VoiceOver or Switch Control on, which only reach what is
+    /// on the screen, so there they stay, as Android keeps them for TalkBack.
+    func hidesButtons(assistiveTechnologyOn: Bool) -> Bool {
+        self == .hidden && !assistiveTechnologyOn
+    }
+}
+
 nonisolated enum ReminderInterval: String, CaseIterable, Sendable {
     case often = "OFTEN", rarely = "RARELY", custom = "CUSTOM"
 
@@ -176,6 +188,7 @@ nonisolated enum Setting {
         static let immichPosition = "immich_icon_pos"
         static let stackOrientation = "button_stack_orientation"
         static let stackStyle = "button_stack_style"
+        static let buttonVisibility = "button_visibility"
         static let immichOpenMode = "immich_open_mode"
         static let showMuteButton = "show_mute_icon"
         static let showDownloadButton = "show_download_icon"
@@ -234,6 +247,7 @@ nonisolated enum Setting {
         static let immichPosition = IconPosition.bottomLeft
         static let stackOrientation = ButtonStackOrientation.vertical
         static let stackStyle = ButtonStackStyle.connected
+        static let buttonVisibility = CornerButtonVisibility.shown
         static let immichOpenMode = ImmichOpenMode.app
         static let showMuteButton = true
         static let showDownloadButton = true

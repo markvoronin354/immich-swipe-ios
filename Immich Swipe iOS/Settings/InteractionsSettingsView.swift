@@ -397,6 +397,7 @@ struct ActionButtonsSettingsView: View {
     @AppStorage(Setting.Key.showInfoButton) private var showInfo = Setting.Default.showInfoButton
     @AppStorage(Setting.Key.infoPosition) private var infoPosition = Setting.Default.infoPosition
     @AppStorage(Setting.Key.actionButtonSize) private var buttonSize = Setting.Default.actionButtonSize
+    @AppStorage(Setting.Key.buttonVisibility) private var buttonVisibility = Setting.Default.buttonVisibility
     @State private var isConfirmingReset = false
 
     private var layout: CardButtonLayout {
@@ -440,6 +441,7 @@ struct ActionButtonsSettingsView: View {
                 Text("How buttons behave when they share a corner.")
             }
 
+            ButtonVisibilitySection(visibility: $buttonVisibility)
             ButtonSizeSection(percent: $buttonSize)
 
             ButtonSection(title: "Full Screen", systemImage: "arrow.up.left.and.arrow.down.right", show: $showFullscreen, position: $fullscreenPosition)
@@ -517,6 +519,30 @@ struct ActionButtonsSettingsView: View {
         openMode = Setting.Default.immichOpenMode
         keepFullResolution = Setting.Default.keepFullResolution
         buttonSize = Setting.Default.actionButtonSize
+        buttonVisibility = Setting.Default.buttonVisibility
+    }
+}
+
+/// Whether the corner buttons stay on the card or come with a tap, with a line on what the taps then do
+/// (Android's `ButtonVisibilityCard`).
+private struct ButtonVisibilitySection: View {
+    @Binding var visibility: CornerButtonVisibility
+
+    var body: some View {
+        Section {
+            Picker("Button Visibility", selection: $visibility) {
+                Text("Shown").tag(CornerButtonVisibility.shown)
+                Text("Hidden").tag(CornerButtonVisibility.hidden)
+            }
+            .pickerStyle(.segmented)
+        } header: {
+            Text("Button Visibility")
+        } footer: {
+            switch visibility {
+            case .shown: Text("Touch and hold the photo to hide everything on it, and tap to bring it back.")
+            case .hidden: Text("Tap the middle of the photo to show the buttons for a few seconds. Touch and hold to hide everything on it.")
+            }
+        }
     }
 }
 

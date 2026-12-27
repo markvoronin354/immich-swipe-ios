@@ -1900,6 +1900,22 @@
         }
       }
     },
+    "Button Visibility" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibilidad de los botones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibilité des boutons"
+          }
+        }
+      }
+    },
     "Buttons that don't fit a corner at this size still shrink until they do." : {
       "localizations" : {
         "es" : {
@@ -3608,6 +3624,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Valeur de l’en-tête"
+          }
+        }
+      }
+    },
+    "Hidden" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masqués"
           }
         }
       }
@@ -6148,6 +6180,22 @@
         }
       }
     },
+    "Shown" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibles"
+          }
+        }
+      }
+    },
     "Shuffle" : {
       "localizations" : {
         "es" : {
@@ -6880,6 +6928,22 @@
         }
       }
     },
+    "Tap the middle of the photo to show the buttons for a few seconds. Touch and hold to hide everything on it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el centro de la foto para mostrar los botones unos segundos. Mantenla pulsada para ocultar todo lo que tiene encima."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le centre de la photo pour afficher les boutons quelques secondes. Appuyez longuement pour masquer tout ce qui la recouvre."
+          }
+        }
+      }
+    },
     "Tap to swipe" : {
       "localizations" : {
         "es" : {
@@ -7314,6 +7378,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Maintenez le doigt sur le bouton d’une carte pour utiliser l’autre mode. Si l’application Immich n’est pas installée, la page web s’ouvre à la place."
+          }
+        }
+      }
+    },
+    "Touch and hold the photo to hide everything on it, and tap to bring it back." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsada la foto para ocultar todo lo que tiene encima y tócala para volver a mostrarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appuyez longuement sur la photo pour masquer tout ce qui la recouvre, puis touchez-la pour le réafficher."
           }
         }
       }

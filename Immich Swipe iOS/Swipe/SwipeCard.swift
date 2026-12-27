@@ -21,8 +21,8 @@ struct SwipeCard: View {
     var buttonLayout: CardButtonLayout?
     /// Nil for the card waiting behind, which shows no controls.
     var actions: SwipeCardActions?
-    /// Faded out by a long press; still laid out, so nothing moves.
-    var controlsHidden = false
+    /// Which of the controls are away, by a long press or until a tap; still laid out, so nothing else moves.
+    var controlsVisibility = CardControlsVisibility()
     /// Pinch zoom of the media (1 = fitted) and how far it has been dragged while zoomed.
     var zoom: CGFloat = 1
     var pan: CGSize = .zero
@@ -43,16 +43,14 @@ struct SwipeCard: View {
             if let actions {
                 // An overlay on the card's own size, so a long row of corner buttons can't widen the card.
                 Color.clear.overlay {
-                    CardControls(asset: asset, actions: actions)
-                        .opacity(controlsHidden ? 0 : 1)
-                        .animation(.easeInOut(duration: 0.3), value: controlsHidden)
+                    CardControls(asset: asset, actions: actions, visibility: controlsVisibility)
                 }
             }
 
             if let intent {
                 let insets = IntentStamp.cardInsets(for: intent, layout: buttonLayout, isVideo: asset.type == .video)
                 // Each badge keeps its usual spot unless the size pill reaches it: then 12 pt past the pill.
-                let clearOfSizePill = sizePillBottom > 0 && !controlsHidden ? sizePillBottom + 12 : 0
+                let clearOfSizePill = sizePillBottom > 0 && !controlsVisibility.pillsHidden ? sizePillBottom + 12 : 0
                 IntentStamp(action: intent.action, isCommitted: intentStrength >= 1)
                     // Android: up to 90% opaque.
                     .opacity(intentStrength * 0.9)
@@ -158,6 +156,7 @@ private struct CardMedia: View {
 struct CardControls: View {
     let asset: Asset
     let actions: SwipeCardActions
+    var visibility = CardControlsVisibility()
 
     @State private var topLeftSize: CGSize = .zero
     @State private var topRightSize: CGSize = .zero
@@ -165,7 +164,7 @@ struct CardControls: View {
     @State private var sizeHeight: CGFloat = 0
     @State private var bottomLeftSize: CGSize = .zero
     @State private var bottomRightSize: CGSize = .zero
-    @State private var infoWidth: CGFloat = 0
+    @State private var infoSize: CGSize = .zero
 
     var body: some View {
         // The card's size, from the space it offers: the controls' own size grows with a row too long to fit,
@@ -174,6 +173,8 @@ struct CardControls: View {
             controls(in: proxy.size)
                 .frame(width: proxy.size.width, height: proxy.size.height)
         }
+        // The card's own corners, so what slides away goes past its edge rather than over what is beside it.
+        .clipShape(.rect(cornerRadius: 28))
     }
 
     private func controls(in cardSize: CGSize) -> some View {
@@ -190,9 +191,11 @@ struct CardControls: View {
             HStack(alignment: .top, spacing: 0) {
                 CornerButtons(corner: .topLeft, asset: asset, actions: actions, spacing: metrics.spacing)
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { topLeftSize = $0 }
+                    .modifier(SlidesAway(isAway: visibility.buttonsHidden, offset: ControlsMotion.pastCorner(size: topLeftSize, corner: .topLeft, inset: 8)))
                 Spacer(minLength: gap(.topLeft, .topRight))
                 CornerButtons(corner: .topRight, asset: asset, actions: actions, spacing: metrics.spacing)
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { topRightSize = $0 }
+                    .modifier(SlidesAway(isAway: visibility.buttonsHidden, offset: ControlsMotion.pastCorner(size: topRightSize, corner: .topRight, inset: 8)))
             }
 
             // The taller of the two side columns decides how close the rows may come.
@@ -201,9 +204,11 @@ struct CardControls: View {
             HStack(alignment: .bottom, spacing: 0) {
                 CornerButtons(corner: .bottomLeft, asset: asset, actions: actions, spacing: metrics.spacing)
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { bottomLeftSize = $0 }
+                    .modifier(SlidesAway(isAway: visibility.buttonsHidden, offset: ControlsMotion.pastCorner(size: bottomLeftSize, corner: .bottomLeft, inset: 8)))
                 Spacer(minLength: gap(.bottomLeft, .bottomRight))
                 CornerButtons(corner: .bottomRight, asset: asset, actions: actions, spacing: metrics.spacing)
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { bottomRightSize = $0 }
+                    .modifier(SlidesAway(isAway: visibility.buttonsHidden, offset: ControlsMotion.pastCorner(size: bottomRightSize, corner: .bottomRight, inset: 8)))
             }
         }
         .environment(\.cardButtonSize, metrics.size)
@@ -216,6 +221,7 @@ struct CardControls: View {
                 Text(sizeText)
                     .modifier(CardPillText())
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { sizeWidth = $0.width; sizeHeight = $0.height }
+                    .modifier(SlidesAway(isAway: visibility.pillsHidden, offset: ControlsMotion.pastEdge(height: sizeHeight, atTop: true)))
                     .padding(.top, clearance)
                     .animation(.snappy, value: clearance)
                     .preference(key: SizePillBottomKey.self, value: clearance + sizeHeight)
@@ -224,15 +230,17 @@ struct CardControls: View {
         }
         .overlay(alignment: .bottom) {
             if asset.type == .video, let video = actions.video, video.duration > 0 {
-                let clearance = clearance(of: infoWidth, cardWidth: cardWidth, from: (.bottomLeft, bottomLeftSize), (.bottomRight, bottomRightSize))
+                let clearance = clearance(of: infoSize.width, cardWidth: cardWidth, from: (.bottomLeft, bottomLeftSize), (.bottomRight, bottomRightSize))
                 TimePill(video: video)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { infoWidth = $0 }
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { infoSize = $0 }
+                    .modifier(SlidesAway(isAway: visibility.pillsHidden, offset: ControlsMotion.pastEdge(height: infoSize.height, atTop: false)))
                     .padding(.bottom, clearance)
                     .animation(.snappy, value: clearance)
             } else if asset.isLivePhoto, actions.showsLivePill {
-                let clearance = clearance(of: infoWidth, cardWidth: cardWidth, from: (.bottomLeft, bottomLeftSize), (.bottomRight, bottomRightSize))
+                let clearance = clearance(of: infoSize.width, cardWidth: cardWidth, from: (.bottomLeft, bottomLeftSize), (.bottomRight, bottomRightSize))
                 LivePill(action: actions.toggleLivePhoto)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { infoWidth = $0 }
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { infoSize = $0 }
+                    .modifier(SlidesAway(isAway: visibility.pillsHidden, offset: ControlsMotion.pastEdge(height: infoSize.height, atTop: false)))
                     .padding(.bottom, clearance)
                     .animation(.snappy, value: clearance)
             }
@@ -247,6 +255,9 @@ struct CardControls: View {
                     .modifier(CardPillBackground())
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+                    // Goes with the pills on a long press.
+                    .opacity(visibility.pillsHidden ? 0 : 1)
+                    .animation(.easeInOut(duration: 0.3), value: visibility.pillsHidden)
                     .transition(.asymmetric(
                         insertion: .opacity.combined(with: .scale(scale: 0.8)),
                         removal: .opacity.combined(with: .scale(scale: 1.2))
@@ -258,7 +269,9 @@ struct CardControls: View {
 
     /// How far a centred pill sits from the card's top or bottom edge: 8 pt, as on Android, or, when it
     /// would overlap a corner's buttons on that edge, past them with a gap of 8 pt (`clearOfCornerButtons`).
+    /// Buttons that have hidden by themselves leave the pill their place.
     private func clearance(of pillWidth: CGFloat, cardWidth: CGFloat, from first: (IconPosition, CGSize), _ second: (IconPosition, CGSize)) -> CGFloat {
+        if visibility.pillsTakeButtonsRoom { return 8 }
         let isVideo = asset.type == .video
         // A corner that has lost its buttons may keep its last measured size, so empty corners count as zero.
         let sizes = [first, second].map { actions.layout.buttons(in: $0.0, isVideo: isVideo).isEmpty ? .zero : $0.1 }
@@ -266,6 +279,24 @@ struct CardControls: View {
         let room = (cardWidth - pillWidth) / 2 - 8
         guard corner > 0, corner > room else { return 8 }
         return 8 + (sizes.map(\.height).max() ?? 0) + 8
+    }
+}
+
+/// Slides a control past the card's edge by `offset` as it fades, and back the same way (Android's
+/// `controlsSlideOut`). With Reduce Motion on it only fades. It stays laid out, so nothing else moves.
+private struct SlidesAway: ViewModifier {
+    let isAway: Bool
+    let offset: CGSize
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .offset(isAway && !reduceMotion ? offset : .zero)
+            .opacity(isAway ? 0 : 1)
+            .allowsHitTesting(!isAway)
+            .accessibilityHidden(isAway)
+            .animation(reduceMotion ? .easeInOut(duration: 0.3) : .smooth(duration: 0.45), value: isAway)
     }
 }
 
