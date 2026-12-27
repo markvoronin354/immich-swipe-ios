@@ -156,6 +156,27 @@ struct CardButtonLayoutTests {
     }
 }
 
+struct CardTiltTests {
+    @Test func tiltWeakensFromTheTopAndFlipsInTheLowerHalf() {
+        #expect(abs(CardTilt.factor(grabY: 0, height: 1000) - 1) < 0.001)
+        #expect(abs(CardTilt.factor(grabY: 250, height: 1000) - 0.5) < 0.001)
+        #expect(abs(CardTilt.factor(grabY: 750, height: 1000) + 0.5) < 0.001)
+        #expect(abs(CardTilt.factor(grabY: 1000, height: 1000) + 1) < 0.001)
+    }
+
+    @Test func aPhotoHeldAroundTheMiddleStillTilts() {
+        #expect(CardTilt.factor(grabY: 499, height: 1000) == 0.35)
+        #expect(CardTilt.factor(grabY: 500, height: 1000) == 0.35)
+        #expect(CardTilt.factor(grabY: 501, height: 1000) == -0.35)
+    }
+
+    @Test func positionsOutsideThePhotoAndAnUnknownHeightStayInRange() {
+        #expect(CardTilt.factor(grabY: -50, height: 1000) == 1)
+        #expect(CardTilt.factor(grabY: 1050, height: 1000) == -1)
+        #expect(CardTilt.factor(grabY: 100, height: 0) == 1)
+    }
+}
+
 struct CardTapRulesTests {
     @Test(arguments: [
         (10.0, Edge.leading), (89.0, .leading),

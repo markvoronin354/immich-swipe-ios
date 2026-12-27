@@ -722,8 +722,9 @@ private struct CardStack: View {
 
     /// The top card's lean while dragged: a degree per 25 points on a phone. A wider card (iPad) leans per
     /// share of its width instead, so it slides sideways rather than swinging its far larger corners around.
+    /// Scaled by where the card was grabbed (`CardMotion.tiltFactor`).
     private var tilt: Angle {
-        .degrees(motion.offset.width / max(25, cardSize.width / 15))
+        .degrees(motion.offset.width / max(25, cardSize.width / 15) * motion.tiltFactor)
     }
 
     /// How small the card shrinks to while it is dropped on the strip (Android's `DropScale`).
@@ -809,6 +810,11 @@ private struct CardStack: View {
                         dragMode = .scroll
                     } else {
                         dragMode = isPanel ? .panel : .card
+                    }
+                    if dragMode == .card {
+                        // Set as the card jumps to the finger, so one caught while settling doesn't flip first.
+                        let grabY = value.startLocation.y - (stackCenter.y - cardSize.height / 2)
+                        motion.tiltFactor = CardTilt.factor(grabY: grabY, height: cardSize.height)
                     }
                 }
                 if dragMode == .scroll { return }
@@ -974,6 +980,10 @@ final class CardMotion {
     /// The card's height, so a swipe up or down can carry it clear of the screen.
     var cardHeight: CGFloat = 0
 
+    /// How the card leans, from where the last drag took hold of it (`CardTilt`). Kept after letting go, so it
+    /// springs back or flies off leaning the same way.
+    var tiltFactor = 1.0
+
     /// The haptic for the last action taken without dragging the card.
     private(set) var feedback = ActionFeedback()
 
@@ -1062,6 +1072,8 @@ final class CardMotion {
         case .leading: -offset.width
         }
         if signals, travel < Self.distanceThreshold, action != .undo || model.deck.canUndo { signal(action) }
+        // Sent by a button, a key or a tap, so it leans as one held at the top would.
+        if offset == .zero { tiltFactor = 1 }
         switch action {
         case .undo where model.deck.canUndo:
             undo(in: model)

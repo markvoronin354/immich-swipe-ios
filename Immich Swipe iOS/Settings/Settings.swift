@@ -434,6 +434,22 @@ nonisolated struct CardButtonLayout: Equatable, Sendable {
     }
 }
 
+// MARK: - Tilt
+
+/// How a dragged photo leans, after Android's `tiltFactor`: held at its top edge it leans fully with the drag,
+/// less towards the middle, and the other way in the lower half, like a real print swinging from the finger.
+nonisolated enum CardTilt {
+    /// Held around the middle it still leans a little, so it doesn't slide along stiffly.
+    static let minimum = 0.35
+
+    /// 1 for a grab at the top edge down to -1 at the bottom edge, never closer to 0 than `minimum`.
+    static func factor(grabY: Double, height: Double) -> Double {
+        guard height > 0 else { return 1 }
+        let factor = min(max(1 - 2 * grabY / height, -1), 1)
+        return factor >= 0 ? max(factor, minimum) : min(factor, -minimum)
+    }
+}
+
 // MARK: - Taps
 
 /// What a tap on the card does when "Tap to swipe" is on: the left third swipes left, the right third

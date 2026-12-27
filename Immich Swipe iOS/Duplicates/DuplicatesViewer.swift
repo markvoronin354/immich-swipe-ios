@@ -228,7 +228,7 @@ struct DuplicatesViewer: View {
     private func handle(_ drag: ViewerDrag, width: CGFloat) {
         guard !isClosing, !isSettling else { return }
         switch drag {
-        case .changed(let translation):
+        case .changed(let translation, _):
             if dragAxis == nil {
                 if abs(translation.width) > abs(translation.height) {
                     dragAxis = .horizontal

@@ -154,7 +154,7 @@ struct DeletedAssetViewer: View {
     private func handle(_ drag: ViewerDrag) {
         guard !isClosing, !isPaging else { return }
         switch drag {
-        case .changed(let translation):
+        case .changed(let translation, _):
             if dragAxis == nil {
                 if abs(translation.width) > abs(translation.height) {
                     dragAxis = .horizontal

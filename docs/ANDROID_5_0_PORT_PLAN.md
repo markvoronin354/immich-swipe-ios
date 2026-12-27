@@ -109,11 +109,13 @@ Known gaps, both minor:
 - [x] The old light tick on every decision is gone, and so is the viewer's tick whenever the shown photo's
   favourite state changed.
 
-### 3.2 Tilt from where the photo is grabbed (b52d001)
-- [ ] `Swipe/SwipeDeckView.swift:725`: scale the tilt by where the drag started (`:857` already reads it).
-  Full tilt at the top, weaker towards the middle, the other way in the lower half, never below 0.35 either
-  way. Keep the sign until the card settles or flies off.
-- [ ] Same change in `FullscreenViewer.swift`.
+### 3.2 Tilt from where the photo is grabbed (b52d001). Done
+- [x] `CardTilt.factor` (`Settings/Settings.swift`): 1 at the top edge to -1 at the bottom, never closer to 0
+  than 0.35. Tests in `SettingsTests.swift`.
+- [x] The card (`CardMotion.tiltFactor`) sets it when a drag becomes a card drag and keeps it after letting go,
+  so it springs back or flies off leaning the same way. Buttons, keys and taps lean as before.
+- [x] The viewer gets the grab point through `ViewerDrag.changed(_, grabY:)`, measured against the screen's
+  height as on Android. The tutorial's demo leans as before.
 
 ### 3.3 Optional API key permissions on login (09c3ea0)
 - [ ] `Session/LoginView.swift:175-184`: list `album.delete`, removing photos from albums, and people

@@ -13,9 +13,10 @@ final class ZoomMemory {
     var viewport: ZoomViewport?
 }
 
-/// A drag on the fullscreen viewer while the media is at its normal size, in screen points.
+/// A drag on the fullscreen viewer while the media is at its normal size, in screen points. A change also
+/// carries where the drag took hold, as a share of the surface's height from the top.
 enum ViewerDrag {
-    case changed(CGSize)
+    case changed(CGSize, grabY: CGFloat)
     case ended(CGSize)
     case cancelled
 }
@@ -78,6 +79,8 @@ extension ZoomSurface: UIViewRepresentable {
         var parent: ZoomSurface
         private weak var scrollView: ZoomScrollView?
         private let swipePan = UIPanGestureRecognizer()
+        /// Where the current swipe took hold, as a share of the height.
+        private var grabY: CGFloat = 0
         private let instantTap = UITapGestureRecognizer()
         private let confirmedTap = UITapGestureRecognizer()
         private let doubleTap = UITapGestureRecognizer()
@@ -215,7 +218,13 @@ extension ZoomSurface: UIViewRepresentable {
             let translation = recognizer.translation(in: nil)
             let size = CGSize(width: translation.x, height: translation.y)
             switch recognizer.state {
-            case .began, .changed: parent.onDrag(.changed(size))
+            case .began, .changed:
+                if recognizer.state == .began, let view = scrollView, view.bounds.height > 0 {
+                    // Where the finger went down, before the pan's slop.
+                    let downY = recognizer.location(in: view).y - recognizer.translation(in: view).y
+                    grabY = (downY - view.contentOffset.y) / view.bounds.height
+                }
+                parent.onDrag(.changed(size, grabY: grabY))
             case .ended: parent.onDrag(.ended(size))
             case .cancelled, .failed: parent.onDrag(.cancelled)
             default: break
@@ -378,7 +387,7 @@ extension ZoomSurface: View {
                 .contentShape(.rect)
                 .gesture(
                     DragGesture(minimumDistance: 8)
-                        .onChanged { onDrag(.changed($0.translation)) }
+                        .onChanged { onDrag(.changed($0.translation, grabY: $0.startLocation.y / max(geometry.size.height, 1))) }
                         .onEnded { onDrag(.ended($0.translation)) }
                 )
                 .gesture(

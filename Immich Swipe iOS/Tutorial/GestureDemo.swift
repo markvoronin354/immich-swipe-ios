@@ -13,6 +13,8 @@ final class GestureDemo {
 
     /// Loops until cancelled, then puts the card back.
     func run(on motion: CardMotion, swipes: SwipeMapping, canUndo: Bool) async {
+        // The ghost finger has no grab point, so the card leans as one held at the top would, whatever the last drag left.
+        motion.tiltFactor = 1
         do {
             // Let the tutorial's card settle first.
             try await Task.sleep(for: .milliseconds(700))

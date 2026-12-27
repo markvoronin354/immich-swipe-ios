@@ -34,6 +34,9 @@ struct FullscreenViewer: View {
     @State private var ratingAsset: Asset?
     /// While the photo brought back by a swipe down rises in from below, so it shows no badge.
     @State private var isRestoring = false
+    /// How the page leans, from where the last drag took hold of it. Kept after letting go, so it springs back
+    /// or flies off leaning the same way.
+    @State private var tilt = 1.0
     /// The haptic for the last action taken with a button or a tap. A drag gets its own from the stamp.
     @State private var feedback = ActionFeedback()
 
@@ -73,6 +76,7 @@ struct FullscreenViewer: View {
                     livePhotoPlayer: livePhotoPlayer,
                     isCurrent: true,
                     offset: dragOffset,
+                    tilt: tilt,
                     fade: fade,
                     controlsVisible: controlsVisible && !isHolding,
                     isZoomed: $isZoomed,
@@ -179,8 +183,9 @@ struct FullscreenViewer: View {
     private func drag(_ drag: ViewerDrag) {
         guard !isFlying else { return }
         switch drag {
-        case .changed(let translation):
+        case .changed(let translation, let grabY):
             guard !isHolding else { return }
+            tilt = CardTilt.factor(grabY: grabY, height: 1)
             // With nothing to undo, a pull down that would undo resists instead of following the finger.
             let resists = prefs.fullscreenSwipeDownUsesAction && prefs.swipeDownAction == .undo && !model.deck.canUndo
             let height = resists && translation.height > 0 ? translation.height * 0.2 : translation.height
@@ -213,7 +218,11 @@ struct FullscreenViewer: View {
     /// page is already in place underneath.
     private func swipe(_ action: SwipeAction, toward edge: Edge) {
         guard !isFlying, !isHolding, let assetID = model.deck.current?.id else { return }
-        if dragOffset == .zero { feedback.signal(action) }
+        if dragOffset == .zero {
+            // Sent by a button or a tap, so it leans as one held at the top would.
+            feedback.signal(action)
+            tilt = 1
+        }
         isFlying = true
         let target: CGSize = switch edge {
         case .trailing: CGSize(width: Self.flyDistance, height: 0)
@@ -320,6 +329,8 @@ private struct ViewerPage: View {
     /// then jumps up when it becomes the current page.
     var scale: CGFloat = 1
     var offset: CGSize = .zero
+    /// From where the page was grabbed (`CardTilt`).
+    var tilt = 1.0
     var fade: Double = 1
     var controlsVisible = true
     var isZoomed: Binding<Bool> = .constant(false)
@@ -361,6 +372,9 @@ private struct ViewerPage: View {
         return (asset.fileSize ?? 0).formatted(.byteCount(style: .file))
     }
 
+    /// A degree per 24 points, as before, scaled by where the page was grabbed.
+    private var lean: Angle { .degrees(offset.width / 24 * tilt) }
+
     /// Before the video's player is ready, and while it buffers. Shown after half a second, so a quick
     /// start doesn't flicker.
     private var isWaitingForVideo: Bool {
@@ -373,7 +387,7 @@ private struct ViewerPage: View {
                 // Rounded like the screen, so the page doesn't show square corners as it tilts away.
                 .clipShape(ConcentricRectangle())
                 .scaleEffect(scale)
-                .rotationEffect(.degrees(offset.width / 24))
+                .rotationEffect(lean)
                 .offset(offset)
                 .allowsHitTesting(false)
                 .ignoresSafeArea()
@@ -406,7 +420,7 @@ private struct ViewerPage: View {
             ViewerScrim()
                 .opacity(controlsVisible ? 1 : 0)
                 .scaleEffect(scale)
-                .rotationEffect(.degrees(offset.width / 24))
+                .rotationEffect(lean)
                 .offset(offset)
                 .ignoresSafeArea()
 
@@ -425,11 +439,11 @@ private struct ViewerPage: View {
             .opacity(controlsVisible ? 1 : 0)
             .allowsHitTesting(isCurrent && controlsVisible)
             .scaleEffect(scale)
-            .rotationEffect(.degrees(offset.width / 24))
+            .rotationEffect(lean)
             .offset(offset)
 
             stamp
-                .rotationEffect(.degrees(offset.width / 24))
+                .rotationEffect(lean)
                 .offset(offset)
         }
         .task(id: isWaitingForVideo) {
