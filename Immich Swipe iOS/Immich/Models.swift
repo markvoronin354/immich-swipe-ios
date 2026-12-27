@@ -54,6 +54,8 @@ nonisolated struct Asset: Codable, Hashable, Identifiable, Sendable {
     var exifInfo: ExifInfo?
     /// The clip of a Live Photo or motion photo, which Immich stores as a separate video asset.
     var livePhotoVideoId: String?
+    /// Changes when the server makes new images for the photo, which it does in the background after an edit.
+    var thumbhash: String?
 
     /// Capture date when EXIF has one, else the file creation date. Sorting compares this as a string.
     var effectiveDate: String {
@@ -70,7 +72,7 @@ nonisolated struct Asset: Codable, Hashable, Identifiable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, ownerId, fileCreatedAt, type, isFavorite, isArchived, isTrashed, isEdited
-        case visibility, originalFileName, checksum, exifInfo, livePhotoVideoId
+        case visibility, originalFileName, checksum, exifInfo, livePhotoVideoId, thumbhash
         case durationMilliseconds = "duration"
     }
 
@@ -88,7 +90,8 @@ nonisolated struct Asset: Codable, Hashable, Identifiable, Sendable {
         originalFileName: String? = nil,
         checksum: String? = nil,
         exifInfo: ExifInfo? = nil,
-        livePhotoVideoId: String? = nil
+        livePhotoVideoId: String? = nil,
+        thumbhash: String? = nil
     ) {
         self.id = id
         self.ownerId = ownerId
@@ -104,6 +107,7 @@ nonisolated struct Asset: Codable, Hashable, Identifiable, Sendable {
         self.checksum = checksum
         self.exifInfo = exifInfo
         self.livePhotoVideoId = livePhotoVideoId
+        self.thumbhash = thumbhash
     }
 
     init(from decoder: Decoder) throws {
@@ -121,6 +125,7 @@ nonisolated struct Asset: Codable, Hashable, Identifiable, Sendable {
         checksum = try c.decodeIfPresent(String.self, forKey: .checksum)
         exifInfo = try c.decodeIfPresent(ExifInfo.self, forKey: .exifInfo)
         livePhotoVideoId = try c.decodeIfPresent(String.self, forKey: .livePhotoVideoId)
+        thumbhash = try c.decodeIfPresent(String.self, forKey: .thumbhash)
 
         if let ms = try? c.decodeIfPresent(Int.self, forKey: .durationMilliseconds) {
             durationMilliseconds = ms

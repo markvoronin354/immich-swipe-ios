@@ -61,6 +61,21 @@ final class MockServer: URLProtocol, @unchecked Sendable {
     }
 }
 
+/// Never answers, so a request stays in flight until its task is cancelled.
+final class HangingServer: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {}
+    override func stopLoading() {}
+
+    /// A client whose requests wait forever.
+    static func client() -> ImmichClient {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [HangingServer.self]
+        return ImmichClient(serverURL: URL(string: "https://hanging.example.com")!, apiKey: "KEY", session: URLSession(configuration: configuration), retry: .none)
+    }
+}
+
 /// Collects connection events from the client's callback.
 final class EventLog: @unchecked Sendable {
     private let lock = NSLock()
@@ -139,6 +154,19 @@ struct ImmichClientTests {
             _ = try await client.getMyUser()
         }
         #expect(MockServer.requests.count == 3)
+    }
+
+    @Test func aRequestCancelledWithItsTaskThrowsCancellationError() async {
+        let hanging = HangingServer.client()
+        let request = Task { try await hanging.getAssetInfo(id: "x") }
+        try? await Task.sleep(for: .milliseconds(100))
+        request.cancel()
+        do {
+            _ = try await request.value
+            Issue.record("A request that never answers can't succeed")
+        } catch {
+            #expect(error is CancellationError)
+        }
     }
 
     @Test func authErrorIsNotRetriedAndCarriesServerMessage() async throws {

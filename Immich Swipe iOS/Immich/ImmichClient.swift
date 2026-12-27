@@ -361,6 +361,10 @@ nonisolated struct ImmichClient: Sendable {
                     throw ImmichError.http(status: status, message: Self.serverMessage(in: data))
                 }
                 return data
+            } catch let error as URLError where error.code == .cancelled && Task.isCancelled {
+                // The caller's task was cancelled mid-request, say because its screen went away. Callers
+                // already treat CancellationError as "nothing to report"; the URL error would read as a failure.
+                throw CancellationError()
             } catch let error as URLError where error.code != .cancelled {
                 report(error)
                 // Debug only, as on Android: retries are logged below and callers log the final failure.

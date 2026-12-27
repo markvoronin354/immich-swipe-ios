@@ -176,6 +176,16 @@ struct BackupExportTests {
         #expect(mine["a1"]?.createdAt.timeIntervalSince1970 == (try store.allDecisions(userID: "me")["a1"]?.createdAt.timeIntervalSince1970 ?? -1).rounded(toPlaces: 3))
     }
 
+    @Test func importingABackupOfThisDeviceDoesNotDuplicateItsHistory() throws {
+        // A row made here has a timestamp finer than a millisecond, which is all a backup keeps.
+        try store.recordSync(userID: "me", at: Date(timeIntervalSince1970: 1_730_000_000.1234567), deletedCount: 3, bytesSaved: 300, keptCount: 2, archivedCount: 1, lockedCount: 0)
+        let data = try store.exportBackup(userID: nil)
+
+        let result = try store.importBackup(try AndroidBackup.read(data))
+        #expect(result.historyImported == 0 && result.duplicateHistory == 1)
+        #expect(try store.syncHistory(userID: "me").count == 1)
+    }
+
     @Test func deletingEverythingClearsEveryAccount() throws {
         try seed()
         try store.removeAllAccountsData()

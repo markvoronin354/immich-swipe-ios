@@ -228,8 +228,8 @@ final class DecisionStore {
         }
     }
 
-    func recordSync(userID: String, deletedCount: Int, bytesSaved: Int64, keptCount: Int, archivedCount: Int, lockedCount: Int) throws {
-        context.insert(SyncHistoryRecord(userID: userID, deletedCount: deletedCount, bytesSaved: bytesSaved, keptCount: keptCount, archivedCount: archivedCount, lockedCount: lockedCount))
+    func recordSync(userID: String, at timestamp: Date = .now, deletedCount: Int, bytesSaved: Int64, keptCount: Int, archivedCount: Int, lockedCount: Int) throws {
+        context.insert(SyncHistoryRecord(userID: userID, timestamp: timestamp, deletedCount: deletedCount, bytesSaved: bytesSaved, keptCount: keptCount, archivedCount: archivedCount, lockedCount: lockedCount))
         try context.save()
     }
 
@@ -288,7 +288,7 @@ final class DecisionStore {
     ///
     /// - Decisions replace any existing decision for the same asset and user, keeping their original
     ///   date and synced state. SKIP rows are dropped, and clear any local state for those assets.
-    /// - History rows already present (same user and timestamp) are skipped, so importing twice is harmless.
+    /// - History rows already present (same user and millisecond) are skipped, so importing twice is harmless.
     func importBackup(_ backup: AndroidBackup) throws -> AndroidBackup.Result {
         var result = AndroidBackup.Result()
 
@@ -325,10 +325,12 @@ final class DecisionStore {
             }
         }
 
-        let existingHistory = Set(try context.fetch(FetchDescriptor<SyncHistoryRecord>()).map { "\($0.userID)|\($0.timestamp.timeIntervalSince1970)" })
+        // Compared in whole milliseconds, which is all a backup keeps. A row made here has a finer timestamp, so
+        // comparing exact dates would never recognise it in a backup of this device.
+        let existingHistory = Set(try context.fetch(FetchDescriptor<SyncHistoryRecord>()).map { "\($0.userID)|\(BackupExport.milliseconds($0.timestamp))" })
         for row in backup.history {
             let timestamp = Date(timeIntervalSince1970: Double(row.timestamp) / 1000)
-            guard !existingHistory.contains("\(row.userId)|\(timestamp.timeIntervalSince1970)") else {
+            guard !existingHistory.contains("\(row.userId)|\(row.timestamp)") else {
                 result.duplicateHistory += 1
                 continue
             }

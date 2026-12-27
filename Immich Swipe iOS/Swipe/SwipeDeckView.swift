@@ -506,7 +506,7 @@ private struct CardStack: View {
             if let next = motion.heldBackCard ?? model.deck.upcoming(1).first {
                 // Grows and brightens as the top card is dragged aside, as on Android (`SwipeCard.kt`), so it
                 // is already full size when the top card leaves and takes its place without a jump.
-                SwipeCard(asset: next, imageRequest: model.previewRequest(for: next), rotation: model.rotation(of: next), actions: backCardActions(for: next), controlsHidden: controlsHidden)
+                SwipeCard(asset: next, imageRequest: model.previewRequest(for: next), rotation: model.rotation(of: next), imageRevision: model.imageRevision, actions: backCardActions(for: next), controlsHidden: controlsHidden)
                     .scaleEffect(0.85 + 0.15 * backCardProgress)
                     .opacity(0.6 + 0.4 * backCardProgress)
                     .allowsHitTesting(false)
@@ -517,6 +517,7 @@ private struct CardStack: View {
                     asset: current,
                     imageRequest: model.previewRequest(for: current),
                     rotation: model.rotation(of: current),
+                    imageRevision: model.imageRevision,
                     fullResolutionRequest: showsOriginal(current) ? model.originalRequest(for: current) : nil,
                     player: videoPlayer.assetID == current.id ? videoPlayer.player : livePhotoPlayer.assetID == current.id ? livePhotoPlayer.player : nil,
                     intent: intent,

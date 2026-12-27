@@ -137,6 +137,16 @@ struct HomeModelArchiveCountTests {
         }
     }
 
+    @Test func leavingTheScreenMidLoadRecordsNoErrorAndLoadsAgainOnReturn() async throws {
+        let model = HomeModel(client: HangingServer.client(), userID: "u", decisions: try DecisionStore.inMemory(), defaults: defaults)
+        let load = Task { await model.load() }
+        try await Task.sleep(for: .milliseconds(100))
+        load.cancel()
+        await load.value
+        #expect(model.errorMessage == nil)
+        #expect(!model.hasLoaded && !model.isLoading)
+    }
+
     @Test func includingArchivesAddsThemToTheCounts() async throws {
         serve()
         let model = try makeModel()

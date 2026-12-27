@@ -57,6 +57,9 @@ final class DeckModel {
     private var reportedTotal = 0
     /// Deleted or locked by "Apply changes". Pages already in flight predate that, so they're filtered out.
     private var removedIDs: Set<String> = []
+    /// Saved photos with a decision still to apply that the server no longer listed after a complete pass.
+    /// Whether they are gone for good is checked once the deck is ready.
+    private var stalePendingIDs: Set<String> = []
     /// As on Android: while only the saved listing is showing, or after the sort order changes, the deck
     /// lands on the first undecided card. The first page from the server, or a swipe, ends that. After
     /// that the current card stays put, so a page loading in the background never swaps the photo out.
@@ -106,6 +109,7 @@ final class DeckModel {
         syncedCount = 0
         foreignIDs = []
         hiddenIDs = []
+        stalePendingIDs = []
         // The saved listing and the stored decisions both take a while with a large library, so they're
         // read side by side, off the main actor. Duplicates have no saved listing; that read finds no file.
         let (cache, user, listing) = (listingCache, userID, listingID)
@@ -125,6 +129,7 @@ final class DeckModel {
                 await receive(assets, fromServer: true)
             }
             phase = .ready
+            await dropPendingDecisionsOnVanishedPhotos()
         } catch is CancellationError {
             // Left the screen; nothing to report.
         } catch {
@@ -175,8 +180,12 @@ final class DeckModel {
                 }
                 let stale = Set(loaded.map(\.id)).subtracting(fetched)
                 if !stale.isEmpty {
+                    stalePendingIDs = stale.filter { deck.decision(for: $0) != nil && !syncedIDs.contains($0) }
                     removeFromPile(stale)
                     await resort()
+                    // Without a card here, their decisions and undo steps would act on nothing visible.
+                    // The stored decisions stay: another deck may still list the photo.
+                    deck.removeAssets(stale)
                 }
             }
         } catch {
@@ -298,6 +307,38 @@ final class DeckModel {
         } catch {
             AppLog.w("SwipeViewModel", "Could not drop pending decisions on skipped photos: \(error.localizedDescription)")
         }
+    }
+
+    /// A decision still to apply on a photo that has since left the server (deleted or locked elsewhere) could
+    /// never be applied, so it would stay pending for good. The server is asked rather than assuming the photo
+    /// is gone: it may only have left this listing (taken out of an album, say), and another deck can still
+    /// apply the decision then. Only a clear "not found" or a trashed photo counts; an unreachable server
+    /// leaves the decision for the next time the deck opens.
+    private func dropPendingDecisionsOnVanishedPhotos() async {
+        let candidates = stalePendingIDs
+        stalePendingIDs = []
+        var gone: Set<String> = []
+        for id in candidates {
+            guard !Task.isCancelled else { break }
+            do {
+                if try await client.getAssetInfo(id: id).isTrashed { gone.insert(id) }
+            } catch ImmichError.http(let status, _) where [400, 403, 404].contains(status) {
+                // Immich answers 400 "Not found or no asset.read access" for a photo that no longer exists.
+                gone.insert(id)
+            } catch {
+                AppLog.w("AssetRepo", "Could not check whether \(id) is still on the server: \(error.localizedDescription)")
+                break
+            }
+        }
+        guard !gone.isEmpty else { return }
+        AppLog.i("AssetRepo", "Dropping pending decisions on \(gone.count) photos gone from the server in \(source.albumID)")
+        do {
+            try decisions.remove(assetIDs: gone, userID: userID)
+        } catch {
+            AppLog.w("SwipeViewModel", "Could not drop pending decisions on photos gone from the server: \(error.localizedDescription)")
+            return
+        }
+        for id in gone { stored[id] = nil }
     }
 
     /// Only the date orders match the order pages come from the server in.
@@ -529,11 +570,25 @@ final class DeckModel {
     /// make another photo current (say, a newer one sorted in ahead), and the swipe must not land on that
     /// one instead. Does nothing if the photo has left the deck meanwhile.
     func swipe(_ action: SwipeAction, on assetID: String) {
-        if deck.current?.id != assetID {
-            guard let index = deck.assets.firstIndex(where: { $0.id == assetID }) else { return }
-            deck.move(to: index)
-        }
+        guard makeCurrent(assetID) else { return }
         swipe(action)
+    }
+
+    /// Records a decision for the photo a sheet was opened for, for the same reason `swipe(_:on:)` exists.
+    /// Returns false, recording nothing, if the photo has left the deck meanwhile.
+    @discardableResult
+    func decide(_ decision: SwipeDecision, on assetID: String) -> Bool {
+        guard makeCurrent(assetID) else { return false }
+        decide(decision)
+        return true
+    }
+
+    /// Brings the photo to the front, unless it has left the deck.
+    private func makeCurrent(_ assetID: String) -> Bool {
+        if deck.current?.id == assetID { return true }
+        guard let index = deck.assets.firstIndex(where: { $0.id == assetID }) else { return false }
+        deck.move(to: index)
+        return true
     }
 
     func undo() {
@@ -578,6 +633,16 @@ final class DeckModel {
     /// Favourite and rotation changes stay on the device until "Apply changes", like decisions.
     private(set) var favoriteOverrides: [String: Bool] = [:]
     private(set) var rotations: [String: Int] = [:]
+    /// Rotations the server now has but whose new images it hasn't made yet, so the old image is still turned
+    /// by hand. Not part of the next apply: the photo counts as edited already.
+    private var rotationsSettling: [String: Int] = [:]
+    /// How often, and for how long, to ask the server whether a rotated photo's new images are ready.
+    @ObservationIgnored var regenerationPolling = RegenerationPolling()
+
+    struct RegenerationPolling: Sendable {
+        var interval: Duration = .seconds(1.5)
+        var timeout: Duration = .seconds(60)
+    }
 
     func isFavorite(_ asset: Asset) -> Bool { favoriteOverrides[asset.id] ?? asset.isFavorite }
 
@@ -589,11 +654,12 @@ final class DeckModel {
         favoriteOverrides[asset.id] = newValue == asset.isFavorite ? nil : newValue
     }
 
-    func rotation(of asset: Asset) -> Int { rotations[asset.id] ?? 0 }
+    /// How far the photo is turned on screen.
+    func rotation(of asset: Asset) -> Int { ((rotations[asset.id] ?? 0) + (rotationsSettling[asset.id] ?? 0)) % 360 }
 
     func rotateCurrent() {
         guard let asset = deck.current else { return }
-        let next = (rotation(of: asset) + 90) % 360
+        let next = ((rotations[asset.id] ?? 0) + 90) % 360
         lastOutcome = nil
         rotations[asset.id] = next == 0 ? nil : next
     }
@@ -746,6 +812,55 @@ final class DeckModel {
         }
     }
 
+    private nonisolated struct RotatedPhoto: Sendable {
+        let id: String
+        /// The thumbhash from before the edit. The new images are ready once the server's differs.
+        let thumbhashBefore: String?
+    }
+
+    /// Immich makes a photo's new images in the background after an edit, and until it has, it serves the old
+    /// ones. Loading them as soon as the edit is accepted would fetch the old image again and cache it, so this
+    /// waits for the photo's thumbhash, which the server updates last, to change. Then the old images are dropped
+    /// from the caches and `finish` is told which photos are ready. After the timeout it carries on anyway.
+    ///
+    /// Not tied to the deck: the caches must be cleared even if the screen has closed, or the next deck to show
+    /// the photo would get the old thumbnail from them.
+    private nonisolated static func showNewImages(
+        of photos: [RotatedPhoto],
+        client: ImmichClient,
+        polling: RegenerationPolling,
+        finish: @MainActor (_ ids: [String]) -> Void
+    ) async {
+        var pending = photos
+        let deadline = ContinuousClock.now + polling.timeout
+        while !pending.isEmpty {
+            var ready: [String] = []
+            for photo in pending {
+                if let detail = try? await client.getAssetInfo(id: photo.id), detail.thumbhash != photo.thumbhashBefore {
+                    ready.append(photo.id)
+                }
+            }
+            if ready.isEmpty, ContinuousClock.now >= deadline {
+                AppLog.w("AssetRepo", "The server hasn't made new images for \(pending.count) rotated photos yet; showing what it has")
+                ready = pending.map(\.id)
+            }
+            if !ready.isEmpty {
+                let stale = ready.flatMap { [client.authorizedRequest(for: .preview(assetID: $0)), client.authorizedRequest(for: .thumbnail(assetID: $0))] }
+                await ThumbnailLoader.shared.invalidate(stale)
+                await finish(ready)
+                pending.removeAll { ready.contains($0.id) }
+            }
+            guard !pending.isEmpty else { return }
+            try? await Task.sleep(for: polling.interval)
+        }
+    }
+
+    /// The new images are ready: the photos stop being turned by hand and every view loads its image again.
+    private func finishSettling(_ ids: [String]) {
+        for id in ids { rotationsSettling[id] = nil }
+        imageRevision += 1
+    }
+
     private func integrate(_ outcome: ApplyOutcome) {
         // Deleted photos are in the Immich trash and locked ones left the library, so neither belongs in the deck.
         let gone = Set(outcome.removedIDs)
@@ -779,17 +894,22 @@ final class DeckModel {
         // Rotated photos are now edited on the server, and their old images are out of date.
         let rotated = Set(outcome.rotatedIDs)
         if !rotated.isEmpty {
-            for id in rotated { rotations[id] = nil }
+            for id in rotated {
+                // Keep showing the old image turned: the server only starts on the new ones now.
+                if let angle = rotations[id] { rotationsSettling[id] = angle }
+                rotations[id] = nil
+            }
             let markEdited: (inout Asset) -> Void = { asset in
                 if rotated.contains(asset.id) { asset.isEdited = true }
             }
             for index in loaded.indices { markEdited(&loaded[index]) }
             deck.updateAssets(markEdited)
-            let stale = rotated.flatMap { [client.authorizedRequest(for: .preview(assetID: $0)), client.authorizedRequest(for: .thumbnail(assetID: $0))] }
-            // The views keep showing the image they already loaded, so they reload once the old ones are gone.
-            Task {
-                await ThumbnailLoader.shared.invalidate(stale)
-                imageRevision += 1
+            let photos = rotated.map { RotatedPhoto(id: $0, thumbhashBefore: outcome.thumbhashBeforeRotation[$0]) }
+            let polling = regenerationPolling
+            Task { [weak self, client] in
+                await Self.showNewImages(of: photos, client: client, polling: polling) { ids in
+                    self?.finishSettling(ids)
+                }
             }
         }
 

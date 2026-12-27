@@ -11,7 +11,7 @@ nonisolated struct MetadataSearch: Encodable, Hashable, Sendable {
     var type: AssetType?
     var isFavorite: Bool?
     var withExif: Bool? = true
-    /// Deprecated since server v3.2.0 but still honoured; kept so older servers sort the same way.
+    /// Deprecated since server v3.2.0 but still honoured without a cursor; kept so older servers sort the same way.
     var order: SortDirection?
     var size: Int? = 500
     /// Page number for servers before v3.2.0.
@@ -24,6 +24,82 @@ nonisolated struct MetadataSearch: Encodable, Hashable, Sendable {
     /// Search filters only, as accepted by `POST /search/statistics`.
     var statistics: StatisticsSearch {
         StatisticsSearch(albumIds: albumIds, isNotInAlbum: isNotInAlbum, visibility: visibility, type: type, isFavorite: isFavorite)
+    }
+
+    private enum FlatKeys: String, CodingKey {
+        case albumIds, isNotInAlbum, visibility, type, isFavorite, withExif, order, size, page
+    }
+
+    /// Without a cursor the search goes out with the flat filters above. With one it goes out in the newer
+    /// shape (`filter` and `orderBy`), because the server answers 400 when a cursor comes with the flat
+    /// filters. The flat fields stay on the value either way: the paging logic reads them.
+    func encode(to encoder: any Encoder) throws {
+        guard cursor == nil else {
+            try ShapedSearch(self).encode(to: encoder)
+            return
+        }
+        var container = encoder.container(keyedBy: FlatKeys.self)
+        try container.encodeIfPresent(albumIds, forKey: .albumIds)
+        try container.encodeIfPresent(isNotInAlbum, forKey: .isNotInAlbum)
+        try container.encodeIfPresent(visibility, forKey: .visibility)
+        try container.encodeIfPresent(type, forKey: .type)
+        try container.encodeIfPresent(isFavorite, forKey: .isFavorite)
+        try container.encodeIfPresent(withExif, forKey: .withExif)
+        try container.encodeIfPresent(order, forKey: .order)
+        try container.encodeIfPresent(size, forKey: .size)
+        try container.encodeIfPresent(page, forKey: .page)
+    }
+}
+
+/// `MetadataSearch` in the shape servers from v3.2.0 take with a cursor. Every filter is an object of its own;
+/// the server rejects keys it doesn't know. The order's field is left out so it keeps its default, the
+/// creation date, which is what the flat search sorted by.
+private nonisolated struct ShapedSearch: Encodable {
+    struct Match<Value: Encodable & Sendable>: Encodable, Sendable {
+        var eq: Value
+    }
+
+    struct Ids: Encodable, Sendable {
+        var any: [String]
+
+        private enum CodingKeys: String, CodingKey { case any }
+    }
+
+    struct Filter: Encodable, Sendable {
+        var albumIds: Ids?
+        /// "Not in any album" is `hasAlbums` false in this shape.
+        var hasAlbums: Match<Bool>?
+        var visibility: Match<AssetVisibility>?
+        var type: Match<AssetType>?
+        var isFavorite: Match<Bool>?
+
+        var isEmpty: Bool {
+            albumIds == nil && hasAlbums == nil && visibility == nil && type == nil && isFavorite == nil
+        }
+    }
+
+    struct OrderBy: Encodable, Sendable {
+        var direction: MetadataSearch.SortDirection
+    }
+
+    var filter: Filter?
+    var orderBy: OrderBy?
+    var withExif: Bool?
+    var size: Int?
+    var cursor: String?
+
+    init(_ search: MetadataSearch) {
+        var filter = Filter()
+        filter.albumIds = search.albumIds.map { Ids(any: $0) }
+        if search.isNotInAlbum == true { filter.hasAlbums = Match(eq: false) }
+        filter.visibility = search.visibility.map { Match(eq: $0) }
+        filter.type = search.type.map { Match(eq: $0) }
+        filter.isFavorite = search.isFavorite.map { Match(eq: $0) }
+        self.filter = filter.isEmpty ? nil : filter
+        orderBy = search.order.map { OrderBy(direction: $0) }
+        withExif = search.withExif
+        size = search.size
+        cursor = search.cursor
     }
 }
 
@@ -43,6 +119,22 @@ nonisolated struct SearchPage: Decodable, Sendable {
     var nextCursor: String?
 
     var hasMore: Bool { nextCursor != nil || nextPage != nil }
+}
+
+extension SearchPage {
+    private enum CodingKeys: String, CodingKey {
+        case items, total, nextPage, nextCursor
+    }
+
+    /// Servers from v4 leave `total` out of the page. It then counts this page's items; the deck takes the
+    /// statistics total when that is larger, so the real size still comes through.
+    nonisolated init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        items = try c.decode([Asset].self, forKey: .items)
+        total = try c.decodeIfPresent(Int.self, forKey: .total) ?? items.count
+        nextPage = try c.decodeIfPresent(String.self, forKey: .nextPage)
+        nextCursor = try c.decodeIfPresent(String.self, forKey: .nextCursor)
+    }
 }
 
 nonisolated struct SearchResponse: Decodable, Sendable {

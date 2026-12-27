@@ -210,6 +210,25 @@ struct DuplicatesModelTests {
         #expect(!model.isSyncing && model.syncError == nil)
     }
 
+    @Test func deletedPhotosLeaveTheListEvenIfTheReloadFails() async throws {
+        serveGroups()
+        let model = makeModel()
+        await model.load()
+        let p1 = try #require(model.allAssets.first { $0.id == "p1" })
+        model.toggle(p1); model.toggle(p1) // delete
+
+        // The server takes the delete, then can't list the groups.
+        RoutingServer.route(host: host) { method, _, _ in
+            method == "DELETE" ? (204, "") : (500, #"{"message":"boom"}"#)
+        }
+        await model.deleteMarked()
+
+        #expect(model.loadError != nil)
+        // "p2" is alone now, so its group is no longer a duplicate; the other group is untouched.
+        #expect(model.clusters.map(\.id) == ["trio"])
+        #expect(model.allAssets.map(\.id).sorted() == ["t1", "t2", "t3"])
+    }
+
     @Test func deletedAssetsLeaveTheDecksSavedListings() async throws {
         serveGroups()
         let saved = ["p1", "p2", "other"].map { Asset(id: $0, ownerId: "u", fileCreatedAt: "2024", type: .image) }

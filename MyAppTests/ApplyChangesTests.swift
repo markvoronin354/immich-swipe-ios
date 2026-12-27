@@ -86,7 +86,10 @@ struct ApplyChangesTests {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [RoutingServer.self]
         let client = ImmichClient(serverURL: URL(string: "https://\(host)")!, apiKey: "KEY", session: URLSession(configuration: configuration), retry: .none)
-        return DeckModel(title: "Test", source: .all, client: client, userID: "u", decisions: store, shuffleSeed: 1, defaults: defaults, listingCache: .temporary())
+        let model = DeckModel(title: "Test", source: .all, client: client, userID: "u", decisions: store, shuffleSeed: 1, defaults: defaults, listingCache: .temporary())
+        // This fake server never makes new images, so the wait for them would otherwise outlive the test.
+        model.regenerationPolling = .init(interval: .milliseconds(5), timeout: .milliseconds(20))
+        return model
     }
 
     /// Serves one page of photos newest-first, and accepts every write unless `fails` says otherwise.
@@ -106,7 +109,7 @@ struct ApplyChangesTests {
 
     /// The write requests made so far, without the loading ones.
     private var writes: [RoutingServer.Request] {
-        RoutingServer.requests(host: host).filter { !$0.path.hasPrefix("/api/search") }
+        RoutingServer.requests(host: host).filter { !$0.path.hasPrefix("/api/search") && $0.method != "GET" }
     }
 
     private func standardPile() -> [String] {

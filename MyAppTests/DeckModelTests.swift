@@ -67,8 +67,29 @@ final class RoutingServer: URLProtocol, @unchecked Sendable {
     }
 }
 
+/// The visibility a search asks for, in whichever shape it was sent: flat, or inside `filter` once there is a cursor.
+private func requestedVisibility(_ body: [String: Any]) -> String? {
+    if let flat = body["visibility"] as? String { return flat }
+    return ((body["filter"] as? [String: Any])?["visibility"] as? [String: Any])?["eq"] as? String
+}
+
+/// Immich answers 400 when a cursor comes with the older flat filters.
+private func sendsFlatFiltersWithACursor(_ body: [String: Any]) -> Bool {
+    body["cursor"] != nil && ["order", "page", "visibility", "albumIds", "isNotInAlbum", "isFavorite", "type"].contains { body[$0] != nil }
+}
+
 private func assetJSON(_ id: String, date: String, size: Int = 100, type: String = "IMAGE", owner: String = "u") -> String {
     #"{"id":"\#(id)","ownerId":"\#(owner)","fileCreatedAt":"\#(date)","type":"\#(type)","isFavorite":false,"isArchived":false,"isTrashed":false,"exifInfo":{"fileSizeInByte":\#(size)}}"#
+}
+
+/// A switch the fake server's handler reads while the test flips it.
+private final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    var isOn: Bool {
+        get { lock.withLock { value } }
+        set { lock.withLock { value = newValue } }
+    }
 }
 
 @MainActor
@@ -100,6 +121,7 @@ struct DeckModelTests {
             case "/api/search/statistics":
                 return (200, #"{"total":5}"#)
             case "/api/search/metadata":
+                if sendsFlatFiltersWithACursor(body) { return (400, #"{"message":"Deprecated field cannot be combined with cursor"}"#) }
                 switch body["cursor"] as? String {
                 case nil:
                     return (200, #"{"assets":{"items":[\#(assetJSON("d", date: "2024-04")),\#(assetJSON("e", date: "2024-05"))],"total":2,"nextPage":null,"nextCursor":"c2"}}"#)
@@ -141,16 +163,29 @@ struct DeckModelTests {
         #expect(first?["visibility"] == nil)
     }
 
+    @Test func pagesAfterTheFirstAreSentInTheShapeASearchWithACursorNeeds() async {
+        serveThreePages()
+        await makeModel(.album(id: "alb1")).load()
+        let bodies = RoutingServer.searchBodies
+        #expect(bodies.count == 3)
+        #expect(bodies[0]["albumIds"] as? [String] == ["alb1"])
+        for body in bodies.dropFirst() {
+            let filter = body["filter"] as? [String: Any]
+            #expect((filter?["albumIds"] as? [String: Any])?["any"] as? [String] == ["alb1"])
+            #expect((body["orderBy"] as? [String: Any])?["direction"] as? String == "desc")
+        }
+    }
+
     @Test func excludingArchivesSearchesTheTimelineOnlyWithItsOwnListing() async {
         defaults.set(false, forKey: Setting.Key.includeArchived)
         serveThreePages()
         await makeModel(.all).load()
-        #expect(RoutingServer.searchBodies.allSatisfy { $0["visibility"] as? String == "timeline" })
+        #expect(RoutingServer.searchBodies.allSatisfy { requestedVisibility($0) == "timeline" })
         #expect(await listingCache.assets(userID: "u", albumID: Album.virtualAllID).isEmpty)
         #expect(await listingCache.assets(userID: "u", albumID: "\(Album.virtualAllID)-timeline").count == 5)
 
         await makeModel(.album(id: "alb1")).load()
-        #expect(RoutingServer.searchBodies.last?["visibility"] as? String == "timeline")
+        #expect(RoutingServer.searchBodies.last.flatMap(requestedVisibility) == "timeline")
     }
 
     @Test func photosOwnedByOtherUsersAreSkippedAndTheirPendingDecisionsDropped() async throws {
@@ -423,6 +458,37 @@ struct DeckModelTests {
         #expect(model.deck.current?.id == "e")
     }
 
+    @Test func aDecisionFromASheetLandsOnThePhotoItWasOpenedFor() async {
+        serveThreePages()
+        let model = makeModel(.all)
+        await model.load()
+        // The sheet was opened on "e"; a page landing meanwhile made "c" current.
+        model.move(toAssetID: "c")
+        #expect(model.deck.current?.id == "c")
+        #expect(model.decide(.archive, on: "e"))
+
+        #expect(model.deck.decision(for: "e") == .archive)
+        #expect(model.deck.decision(for: "c") == nil)
+    }
+
+    @Test func aDecisionFromASheetOnAPhotoThatLeftTheDeckDoesNothing() async {
+        serveThreePages()
+        let model = makeModel(.all)
+        await model.load()
+        #expect(!model.decide(.archive, on: "gone"))
+        #expect(model.decidedCount == 0)
+        #expect(model.deck.current?.id == "e")
+    }
+
+    @Test func leavingTheDeckMidLoadIsNotAFailure() async {
+        let model = DeckModel(title: "Test", source: .all, client: HangingServer.client(), userID: "u", decisions: store, shuffleSeed: 1, defaults: defaults, listingCache: listingCache)
+        let load = Task { await model.load() }
+        try? await Task.sleep(for: .milliseconds(100))
+        load.cancel()
+        await load.value
+        #expect(model.phase == .loading)
+    }
+
     @Test func countsAndStripNavigation() async {
         serveThreePages()
         let model = makeModel(.all)
@@ -601,6 +667,7 @@ struct DeckModelTests {
             case "/api/search/statistics":
                 return (200, #"{"total":\#(assets.count)}"#)
             case "/api/search/metadata":
+                if sendsFlatFiltersWithACursor(body) { return (400, #"{"message":"Deprecated field cannot be combined with cursor"}"#) }
                 let page = Int(body["cursor"] as? String ?? "0") ?? 0
                 let items = assets.dropFirst(page * 2).prefix(2).map { assetJSON($0.0, date: $0.1) }.joined(separator: ",")
                 let next = (page + 1) * 2 < assets.count ? #""\#(page + 1)""# : "null"
@@ -640,6 +707,120 @@ struct DeckModelTests {
         await model.load()
         #expect(model.deck.assets.map(\.id) == ["f", "e", "d", "b", "a"])
         #expect(await listingCache.assets(userID: "u", albumID: Album.virtualAllID).map(\.id).sorted() == ["a", "b", "d", "e", "f"])
+    }
+
+    /// Opens the deck once with "c" in the library and a pending decision on it, then again after the
+    /// server stopped listing it. `detail` is what the server answers when asked about "c" itself.
+    private func reopenWithoutC(detail: (status: Int, json: String)) async throws -> DeckModel {
+        try store.save(.delete, assetID: "c", albumID: Album.virtualAllID, userID: "u", fileSize: 100)
+        serveNewestFirst(library)
+        await makeModel(.all).load()
+
+        RoutingServer.route { path, _ in
+            switch path {
+            case "/api/search/statistics":
+                return (200, #"{"total":4}"#)
+            case "/api/search/metadata":
+                return (200, #"{"assets":{"items":[\#(assetJSON("e", date: "2024-05")),\#(assetJSON("d", date: "2024-04")),\#(assetJSON("b", date: "2024-02")),\#(assetJSON("a", date: "2024-01"))],"total":4,"nextPage":null,"nextCursor":null}}"#)
+            case "/api/assets/c":
+                return detail
+            default:
+                return (404, "{}")
+            }
+        }
+        let model = makeModel(.all)
+        await model.load()
+        #expect(model.deck.assets.map(\.id) == ["e", "d", "b", "a"])
+        return model
+    }
+
+    @Test(arguments: [
+        (400, #"{"message":"Not found or no asset.read access"}"#),
+        (404, "{}"),
+        (200, #"{"id":"c","ownerId":"u","fileCreatedAt":"2024-03","type":"IMAGE","isFavorite":false,"isArchived":false,"isTrashed":true}"#),
+    ] as [(Int, String)])
+    func aPendingDecisionOnAPhotoGoneFromTheServerIsDropped(status: Int, json: String) async throws {
+        let model = try await reopenWithoutC(detail: (status, json))
+        #expect(try store.allDecisions(userID: "u")["c"] == nil)
+        #expect(model.deck.decision(for: "c") == nil)
+        #expect(!model.deck.canUndo)
+    }
+
+    @Test(arguments: [
+        (200, #"{"id":"c","ownerId":"u","fileCreatedAt":"2024-03","type":"IMAGE","isFavorite":false,"isArchived":false,"isTrashed":false}"#),
+        (500, #"{"message":"boom"}"#),
+        (401, #"{"message":"Invalid API key"}"#),
+    ] as [(Int, String)])
+    func aPendingDecisionIsKeptWhenThePhotoMayStillExist(status: Int, json: String) async throws {
+        let model = try await reopenWithoutC(detail: (status, json))
+        // Another deck can still apply it, so it stays in the database, but this deck has no card for it.
+        #expect(try store.allDecisions(userID: "u")["c"]?.decision == .delete)
+        #expect(model.deck.decision(for: "c") == nil)
+        #expect(!model.deck.canUndo)
+    }
+
+    /// A server holding "e" and "d", where "e"'s thumbhash is "old" until `madeNewImages` is on, as Immich's is
+    /// until its background job has made the images for an edit.
+    private func serveRotatableLibrary(madeNewImages: Flag) {
+        RoutingServer.route { method, path, _ in
+            switch (method, path) {
+            case ("POST", "/api/search/statistics"):
+                return (200, #"{"total":2}"#)
+            case ("POST", "/api/search/metadata"):
+                return (200, #"{"assets":{"items":[\#(assetJSON("e", date: "2024-05")),\#(assetJSON("d", date: "2024-04"))],"total":2,"nextPage":null,"nextCursor":null}}"#)
+            case ("GET", "/api/assets/e"):
+                let hash = madeNewImages.isOn ? "new" : "old"
+                return (200, assetJSON("e", date: "2024-05").replacingOccurrences(of: #""isTrashed":false"#, with: #""isTrashed":false,"thumbhash":"\#(hash)""#))
+            case ("PUT", "/api/assets/e/edits"):
+                return (200, "{}")
+            default:
+                return (404, "{}")
+            }
+        }
+    }
+
+    /// Waits for the model's views to be told to reload, which only the end of the wait for new images does.
+    private func waitForReload(of model: DeckModel) async {
+        for _ in 0..<300 where model.imageRevision == 0 { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    @Test func aRotatedPhotoStaysTurnedUntilTheServerHasMadeItsNewImages() async throws {
+        let madeNewImages = Flag()
+        serveRotatableLibrary(madeNewImages: madeNewImages)
+        let model = makeModel(.all)
+        model.regenerationPolling = .init(interval: .milliseconds(10), timeout: .seconds(30))
+        await model.load()
+        let photo = try #require(model.deck.current)
+        model.rotateCurrent()
+        await model.apply()
+
+        // The edit is saved, but the server's images are still the old ones. Showing them straight away would
+        // look like the rotation was undone, and fetching them would put the old ones in the caches. A few
+        // polls go by with nothing new.
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(model.rotation(of: photo) == 90)
+        #expect(model.imageRevision == 0)
+        #expect(model.plan.rotations.isEmpty, "the photo counts as edited, so the turn isn't sent again")
+
+        madeNewImages.isOn = true
+        await waitForReload(of: model)
+        #expect(model.imageRevision == 1)
+        #expect(model.rotation(of: photo) == 0)
+    }
+
+    @Test func aRotatedPhotoIsShownAsTheServerHasItOnceTheWaitRunsOut() async throws {
+        serveRotatableLibrary(madeNewImages: Flag()) // never makes them
+        let model = makeModel(.all)
+        model.regenerationPolling = .init(interval: .milliseconds(5), timeout: .milliseconds(50))
+        await model.load()
+        let photo = try #require(model.deck.current)
+        model.rotateCurrent()
+        await model.apply()
+        #expect(model.rotation(of: photo) == 90)
+
+        await waitForReload(of: model)
+        #expect(model.imageRevision == 1)
+        #expect(model.rotation(of: photo) == 0)
     }
 
     @Test func aSavedPhotoWhoseDateChangedMovesToItsNewPlace() async {

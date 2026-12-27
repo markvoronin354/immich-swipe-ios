@@ -42,6 +42,26 @@ struct DeckTests {
         #expect(deck.isFinished)
     }
 
+    @Test func aMergeThatDecidesTheCurrentCardMovesOnAndWrapsToTheTop() {
+        var deck = Deck(assets: pile("a", "b", "c"))
+        deck.move(to: 2)
+        // "c" was decided in another deck, and nothing after it is left, but "a" and "b" are.
+        deck.mergeStoredDecisions(["c": .keep], unsyncedHistory: [])
+        #expect(deck.current?.id == "a")
+        #expect(!deck.isFinished)
+    }
+
+    @Test func aMergeLeavesACardTheUserChoseToLookAt() {
+        var deck = Deck(assets: pile("a", "b", "c", "d"))
+        deck.decideCurrent(.keep)
+        deck.decideCurrent(.keep)
+        deck.move(to: 0) // back to "a", already decided here
+        // Everything else turns out to be decided in another deck, which must not end the review.
+        deck.mergeStoredDecisions(["c": .keep, "d": .keep], unsyncedHistory: [])
+        #expect(deck.current?.id == "a")
+        #expect(!deck.isFinished)
+    }
+
     @Test func emptyDeckIsNotFinished() {
         #expect(!Deck().isFinished)
     }

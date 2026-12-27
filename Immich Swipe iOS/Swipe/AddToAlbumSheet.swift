@@ -125,7 +125,11 @@ struct AddToAlbumSheet: View {
 
     /// Records the decision, the same as the toolbar button, then closes. Android doesn't animate the card here.
     private func decide(_ decision: SwipeDecision) {
-        model.decide(decision)
+        // The photo this sheet was opened for, which may no longer be the current card.
+        guard model.decide(decision, on: asset.id) else {
+            dismiss()
+            return
+        }
         withAnimation { decided = decision }
         Task {
             try? await Task.sleep(for: .milliseconds(700))

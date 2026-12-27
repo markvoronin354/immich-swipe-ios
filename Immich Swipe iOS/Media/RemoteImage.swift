@@ -13,12 +13,19 @@ struct RemoteImage: View {
     /// Plays the image if it's animated, as the Android app's GIF decoder does. Its first frame shows until the
     /// file is in; a still image is unaffected. The animation runs until the view goes away.
     var animates = false
+    /// Changing it reloads the image even though the request is the same, after the photo changed on the server.
+    var revision = 0
     /// Told the image's pixel size once it has loaded, for views that lay out around the picture.
     var onLoad: ((CGSize) -> Void)?
 
     @Environment(\.displayScale) private var displayScale
     @State private var image: CGImage?
     @State private var failed = false
+
+    private struct ReloadKey: Equatable {
+        let url: URL?
+        let revision: Int
+    }
 
     var body: some View {
         // A cached image is drawn on the first frame; waiting for the task would flash the spinner.
@@ -35,7 +42,7 @@ struct RemoteImage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: request.url) {
+        .task(id: ReloadKey(url: request.url, revision: revision)) {
             image = nil
             failed = false
             isLoading?.wrappedValue = true

@@ -128,7 +128,7 @@ nonisolated struct Deck: Equatable, Sendable {
 
     /// Replaces the pile, for example when another page loads or the sort order changes.
     ///
-    /// With `keepPosition`, the current card stays on screen if it's still in the pile and undecided,
+    /// With `keepPosition`, the current card stays on screen if it's still in the pile, decided or not,
     /// so a page loading in the background never yanks the card away. Otherwise the deck jumps to the
     /// first undecided card.
     mutating func replaceAssets(_ newAssets: [Asset], keepPosition: Bool) {
@@ -143,17 +143,23 @@ nonisolated struct Deck: Equatable, Sendable {
     }
 
     /// Merges decisions loaded from storage. Decisions already made in memory win.
+    ///
+    /// If a stored decision lands on the current card, the deck moves on to the next undecided one, wrapping
+    /// to the top. A card already decided in memory stays: the user chose to look at it.
     mutating func mergeStoredDecisions(_ stored: [String: SwipeDecision], unsyncedHistory: [String]) {
+        let currentID = current?.id
         var added = false
+        var decidedCurrent = false
         for (id, decision) in stored where decisions[id] == nil {
             decisions[id] = decision
             added = true
+            if id == currentID { decidedCurrent = true }
         }
         if added { recountPile() }
         let known = Set(history)
         history = unsyncedHistory.filter { !known.contains($0) && decisions[$0] != nil } + history
-        if let current, decisions[current.id] != nil {
-            currentIndex = firstUndecidedIndex(from: currentIndex)
+        if decidedCurrent {
+            currentIndex = nextUndecidedIndex(after: currentIndex)
         }
     }
 

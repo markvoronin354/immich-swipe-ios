@@ -7,6 +7,8 @@ struct SwipeCard: View {
     let asset: Asset
     let imageRequest: URLRequest
     var rotation = 0
+    /// Changing it reloads the image, once an applied rotation has changed it on the server.
+    var imageRevision = 0
     /// The original image, drawn over the preview once it has loaded.
     var fullResolutionRequest: URLRequest?
     /// The player whose video should be drawn over the preview, when this card is the playing video.
@@ -34,7 +36,7 @@ struct SwipeCard: View {
 
     var body: some View {
         ZStack {
-            CardMedia(preview: imageRequest, original: fullResolutionRequest, player: player, rotation: rotation, isLoadingOriginal: isLoadingOriginal, animates: animates)
+            CardMedia(preview: imageRequest, original: fullResolutionRequest, player: player, rotation: rotation, isLoadingOriginal: isLoadingOriginal, animates: animates, revision: imageRevision)
                 .scaleEffect(zoom)
                 .offset(pan)
 
@@ -112,6 +114,7 @@ private struct CardMedia: View {
     let rotation: Int
     var isLoadingOriginal: Binding<Bool>?
     var animates = false
+    var revision = 0
     /// The angle drawn. `rotation` wraps from 270° back to 0°, which would spin the photo backwards, so
     /// this keeps counting up and only ever turns clockwise.
     @State private var turned: Double?
@@ -120,7 +123,7 @@ private struct CardMedia: View {
         GeometryReader { geometry in
             let sideways = rotation % 180 != 0
             ZStack {
-                RemoteImage(request: preview, animates: animates)
+                RemoteImage(request: preview, animates: animates, revision: revision)
                 if let original {
                     RemoteImage(request: original, maxPixelSize: 4096, isOverlay: true, isLoading: isLoadingOriginal)
                 }

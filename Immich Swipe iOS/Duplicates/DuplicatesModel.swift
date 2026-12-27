@@ -202,6 +202,16 @@ final class DuplicatesModel {
         }
     }
 
+    /// Drops trashed photos from the groups, and groups left with a single photo, which are no longer
+    /// duplicates. The reload that follows replaces this, but if it fails the list must not show them.
+    private func removeFromGroups(_ ids: Set<String>) {
+        clusters = clusters.compactMap { cluster in
+            var cluster = cluster
+            cluster.assets.removeAll { ids.contains($0.id) }
+            return cluster.assets.count > 1 ? cluster : nil
+        }
+    }
+
     /// Moves the assets marked Delete to the Immich trash, marks the kept ones as done and reloads the groups.
     ///
     /// Android sends every Delete decision the user has, including ones made in other albums. Only assets
@@ -220,6 +230,7 @@ final class DuplicatesModel {
             if !toDelete.isEmpty {
                 let ids = toDelete.map(\.id)
                 try await client.deleteAssets(ids: ids, force: false)
+                removeFromGroups(Set(ids))
                 try? store.remove(assetIDs: ids, userID: userID)
                 // Trashed photos would otherwise still be in the decks' saved listings, and show up, swipeable,
                 // until each deck's next full sync drops them. Android cleans these up after a swipe deck's

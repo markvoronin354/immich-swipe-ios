@@ -14,6 +14,9 @@ nonisolated struct ApplyOutcome: Equatable, Sendable {
     /// counted in the history on the retry instead of being lost.
     var keptIDs: [String] = []
     var rotatedIDs: [String] = []
+    /// A rotated photo's thumbhash from just before the edit was sent. The server changes it once it has made the
+    /// photo's new images, so a different one means they're ready. Missing when the photo had none or it wasn't read.
+    var thumbhashBeforeRotation: [String: String] = [:]
     var favoritesApplied: [String: Bool] = [:]
     /// The first error message for each step that failed.
     var failures: [Step: String] = [:]
@@ -71,9 +74,12 @@ struct ApplyChanges {
 
         // 4. Rotation, one photo at a time. A network error ends the step; other errors skip that photo.
         for rotation in plan.rotations {
+            // Read first: the server starts making new images the moment the edit lands.
+            let thumbhash = try? await client.getAssetInfo(id: rotation.assetID).thumbhash
             do {
                 try await client.editAsset(id: rotation.assetID, rotation: rotation.angle)
                 outcome.rotatedIDs.append(rotation.assetID)
+                outcome.thumbhashBeforeRotation[rotation.assetID] = thumbhash
             } catch {
                 record(error, for: .rotation, in: &outcome)
                 if error is URLError { break }

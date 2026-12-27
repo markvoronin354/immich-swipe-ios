@@ -31,7 +31,10 @@ final class HomeModel {
     /// Fetches albums, counts and version from the server in parallel, then refreshes local progress.
     func load() async {
         isLoading = true
-        defer { isLoading = false; hasLoaded = true }
+        // Leaving the screen cancels the load. That says nothing about the server, so it records no error and
+        // doesn't count as loaded: the screen loads again when it comes back.
+        var wasCancelled = false
+        defer { isLoading = false; if !wasCancelled { hasLoaded = true } }
 
         AppLog.d("Home", "Loading user data and albums")
         let client = client
@@ -49,14 +52,22 @@ final class HomeModel {
             AppLog.i("Home", "Raw album list retrieved: \(loaded.count)")
             albums = loaded
             errorMessage = nil
+        case .failure(let error) where error is CancellationError:
+            wasCancelled = true
+            return
         case .failure(let error):
             AppLog.e("Home", "Error during initial loading", error)
             errorMessage = await Self.message(for: error, client: client)
         }
+        let (all, orphans, duplicates) = await (allResult, orphansResult, duplicatesResult)
+        if Task.isCancelled {
+            wasCancelled = true
+            return
+        }
         counts = HomeSections.CollectionCounts(
-            all: Self.value(of: await allResult, failure: "Could not load the total asset count"),
-            orphans: Self.value(of: await orphansResult, failure: "Could not load the orphans count"),
-            duplicates: Self.value(of: await duplicatesResult, failure: "Could not load the duplicates count")
+            all: Self.value(of: all, failure: "Could not load the total asset count"),
+            orphans: Self.value(of: orphans, failure: "Could not load the orphans count"),
+            duplicates: Self.value(of: duplicates, failure: "Could not load the duplicates count")
         )
         serverVersion = try? await versionResult.get()
         await refreshProgress()
