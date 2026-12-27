@@ -68,11 +68,17 @@ final class SettingsModel {
     }
     private var exportScope = Scope.account
 
+    /// True while a backup is being built or imported, which can take a few seconds with a long history.
+    private(set) var isBusyWithBackup = false
+
     /// Builds the backup and queues it for the save dialog. Returns false if it couldn't be built.
-    func prepareExport(_ scope: Scope) -> Bool {
+    func prepareExport(_ scope: Scope) async -> Bool {
+        guard !isBusyWithBackup else { return false }
+        isBusyWithBackup = true
+        defer { isBusyWithBackup = false }
         exportScope = scope
         do {
-            exportDocument = BackupDocument(data: try decisions.exportBackup(userID: scope == .account ? account.userID : nil))
+            exportDocument = BackupDocument(data: try await decisions.exportBackupInBackground(userID: scope == .account ? account.userID : nil))
             return true
         } catch {
             message = String(localized: "Export error: \(error.localizedDescription)")
@@ -88,11 +94,14 @@ final class SettingsModel {
         }
     }
 
-    func importBackup(from result: Result<URL, Error>) {
+    func importBackup(from result: Result<URL, Error>) async {
         switch result {
         case .success(let url):
+            guard !isBusyWithBackup else { return }
+            isBusyWithBackup = true
+            defer { isBusyWithBackup = false }
             do {
-                let imported = try decisions.importBackup(fromFileAt: url)
+                let imported = try await decisions.importBackup(fromFileAt: url)
                 message = HomeModel.message(for: imported, userID: account.userID)
             } catch {
                 message = String(localized: "Import error: \(error.localizedDescription)")

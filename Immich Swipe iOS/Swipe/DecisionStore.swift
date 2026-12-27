@@ -320,6 +320,17 @@ final class DecisionStore {
 
     /// Everything saved for one account, or for every account when `userID` is nil, as a backup file.
     func exportBackup(userID: String?, now: Date = .now) throws -> Data {
+        try Self.exportBackup(userID: userID, now: now, in: context)
+    }
+
+    /// `exportBackup` off the main actor: reading and encoding a long history froze the screen. Only reads, on a
+    /// context of its own, which sees everything saved before.
+    @concurrent
+    nonisolated func exportBackupInBackground(userID: String?, now: Date = .now) async throws -> Data {
+        try Self.exportBackup(userID: userID, now: now, in: ModelContext(container))
+    }
+
+    private nonisolated static func exportBackup(userID: String?, now: Date, in context: ModelContext) throws -> Data {
         let decisionRecords: [DecisionRecord]
         let historyRecords: [SyncHistoryRecord]
         if let userID {
@@ -366,7 +377,10 @@ final class DecisionStore {
     /// - Decisions replace any existing decision for the same asset and user, keeping their original
     ///   date and synced state. SKIP rows are dropped, and clear any local state for those assets.
     /// - History rows already present (same user and millisecond) are skipped, so importing twice is harmless.
-    func importBackup(_ backup: AndroidBackup) throws -> AndroidBackup.Result {
+    ///
+    /// The writes stay on this store's own context, so everything reading it afterwards sees them, but go in
+    /// batches that let the screen draw in between.
+    func importBackup(_ backup: AndroidBackup) async throws -> AndroidBackup.Result {
         var result = AndroidBackup.Result()
 
         let skipped = backup.decisions.filter { $0.isSkip }
@@ -378,7 +392,7 @@ final class DecisionStore {
 
         let usable = backup.decisions.filter { !$0.isSkip }
         for (userID, rows) in Dictionary(grouping: usable, by: \.userId) {
-            try inSavedBatches(rows) { batch in
+            try await inSavedBatchesYielding(rows) { batch in
                 let existing = Dictionary(
                     try records(userID: userID, assetIDs: Set(batch.map(\.assetId))).map { ($0.assetID, $0) },
                     uniquingKeysWith: { first, _ in first }
@@ -427,11 +441,17 @@ final class DecisionStore {
         return result
     }
 
-    /// Reads a backup file from disk, including files outside the app's sandbox, and imports it.
-    func importBackup(fromFileAt url: URL) throws -> AndroidBackup.Result {
+    /// Reads a backup file from disk, including files outside the app's sandbox, and imports it. Reading and
+    /// decoding the file happen off the main actor.
+    func importBackup(fromFileAt url: URL) async throws -> AndroidBackup.Result {
+        try await importBackup(try await Self.readBackup(at: url))
+    }
+
+    @concurrent
+    private nonisolated static func readBackup(at url: URL) async throws -> AndroidBackup {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-        return try importBackup(try AndroidBackup.read(try Data(contentsOf: url)))
+        return try AndroidBackup.read(try Data(contentsOf: url))
     }
 
     // MARK: Helpers
@@ -471,6 +491,15 @@ final class DecisionStore {
             result += try context.fetch(FetchDescriptor<PendingEditRecord>(predicate: #Predicate { $0.userID == userID && batch.contains($0.assetID) }))
         }
         return result
+    }
+
+    /// `inSavedBatches` for long jobs on the main actor: lets other work run between batches.
+    private func inSavedBatchesYielding<Item>(_ items: [Item], _ change: (ArraySlice<Item>) throws -> Void) async throws {
+        for start in stride(from: 0, to: items.count, by: Self.batchSize) {
+            try change(items[start..<min(start + Self.batchSize, items.count)])
+            try context.save()
+            await Task.yield()
+        }
     }
 
     private func records(userID: String, assetIDs: Set<String>) throws -> [DecisionRecord] {

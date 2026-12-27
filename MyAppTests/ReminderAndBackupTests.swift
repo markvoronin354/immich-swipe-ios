@@ -126,6 +126,15 @@ struct BackupExportTests {
         try store.recordSync(userID: "me", deletedCount: 3, bytesSaved: 300, keptCount: 2, archivedCount: 1, lockedCount: 0)
     }
 
+    @Test func theBackgroundExportMatchesTheMainOne() async throws {
+        try seed()
+        let now = Date(timeIntervalSince1970: 1_730_000_000)
+        for userID in ["me", nil] as [String?] {
+            let background = try await store.exportBackupInBackground(userID: userID, now: now)
+            #expect(background == (try store.exportBackup(userID: userID, now: now)))
+        }
+    }
+
     @Test func exportUsesTheAndroidFieldNames() throws {
         try seed()
         let data = try store.exportBackup(userID: "me", now: Date(timeIntervalSince1970: 1_730_000_000))
@@ -161,12 +170,12 @@ struct BackupExportTests {
         #expect((json["swipeDecisions"] as? [Any])?.count == 3)
     }
 
-    @Test func anExportImportsBackIntoAFreshDatabase() throws {
+    @Test func anExportImportsBackIntoAFreshDatabase() async throws {
         try seed()
         let data = try store.exportBackup(userID: nil)
 
         let fresh = try DecisionStore.inMemory()
-        let result = try fresh.importBackup(try AndroidBackup.read(data))
+        let result = try await fresh.importBackup(try AndroidBackup.read(data))
         #expect(result.decisionsByUser == ["me": 2, "other": 1])
         #expect(result.historyImported == 1)
 
@@ -176,12 +185,12 @@ struct BackupExportTests {
         #expect(mine["a1"]?.createdAt.timeIntervalSince1970 == (try store.allDecisions(userID: "me")["a1"]?.createdAt.timeIntervalSince1970 ?? -1).rounded(toPlaces: 3))
     }
 
-    @Test func importingABackupOfThisDeviceDoesNotDuplicateItsHistory() throws {
+    @Test func importingABackupOfThisDeviceDoesNotDuplicateItsHistory() async throws {
         // A row made here has a timestamp finer than a millisecond, which is all a backup keeps.
         try store.recordSync(userID: "me", at: Date(timeIntervalSince1970: 1_730_000_000.1234567), deletedCount: 3, bytesSaved: 300, keptCount: 2, archivedCount: 1, lockedCount: 0)
         let data = try store.exportBackup(userID: nil)
 
-        let result = try store.importBackup(try AndroidBackup.read(data))
+        let result = try await store.importBackup(try AndroidBackup.read(data))
         #expect(result.historyImported == 0 && result.duplicateHistory == 1)
         #expect(try store.syncHistory(userID: "me").count == 1)
     }

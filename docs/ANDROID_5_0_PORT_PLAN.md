@@ -77,10 +77,11 @@ Known gaps, both minor:
   changed on the server, reload the server counts (not just local progress).
 - [ ] Pass a "changed on server" flag back from `DeckModel` / `DuplicatesModel`, so plain visits don't reload.
 
-### 2.4 Backups off the main thread (512bd87)
-- [ ] `Settings/SettingsModel.swift:72-95`, `DecisionStore.swift:246`, `:354-357`: do the JSON work and the
-  batch saves in the background (`@concurrent` or a background `ModelContext`). Show a progress state in
-  `SettingsView.swift`.
+### 2.4 Backups off the main thread (512bd87). Done
+- [x] Export reads and encodes on a background context (`exportBackupInBackground`).
+- [x] Import reads and decodes the file in the background. The writes stay on the store's own context, so
+  every later read sees them, but they go in batches of 500 that yield to the screen in between.
+- [x] Settings shows a spinner in the Database header and disables its buttons while one runs.
 
 ### 2.5 Small rotation gaps (977ea6c). Done
 - [x] `Swipe/ApplyPlan.swift`: no rotations for photos being locked. Their favourites are still sent, first.

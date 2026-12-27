@@ -28,12 +28,12 @@ struct AndroidBackupTests {
         store = try DecisionStore.inMemory()
     }
 
-    private func importSample() throws -> AndroidBackup.Result {
-        try store.importBackup(try AndroidBackup.read(Data(sampleBackup.utf8)))
+    private func importSample() async throws -> AndroidBackup.Result {
+        try await store.importBackup(try AndroidBackup.read(Data(sampleBackup.utf8)))
     }
 
-    @Test func importsDecisionsWithTheirDatesAndSyncState() throws {
-        let result = try importSample()
+    @Test func importsDecisionsWithTheirDatesAndSyncState() async throws {
+        let result = try await importSample()
         #expect(result.decisionsByUser == ["me": 2, "someone-else": 1])
         #expect(result.unreadableDecisions == 1)
 
@@ -46,22 +46,22 @@ struct AndroidBackupTests {
         #expect(try store.allDecisions(userID: "someone-else")["b1"]?.decision == .archive)
     }
 
-    @Test func skipRowsAreDroppedAndClearLocalState() throws {
+    @Test func skipRowsAreDroppedAndClearLocalState() async throws {
         try store.save(.keep, assetID: "a3", albumID: "album-9", userID: "me", fileSize: nil)
-        _ = try importSample()
+        _ = try await importSample()
         #expect(try store.allDecisions(userID: "me")["a3"] == nil)
     }
 
-    @Test func importReplacesExistingDecisions() throws {
+    @Test func importReplacesExistingDecisions() async throws {
         try store.save(.keep, assetID: "a2", albumID: "elsewhere", userID: "me", fileSize: nil)
-        _ = try importSample()
+        _ = try await importSample()
         #expect(try store.allDecisions(userID: "me")["a2"]?.decision == .delete)
         #expect(try store.totals(userID: "me").decided == 2)
     }
 
-    @Test func importingTwiceDoesNotDuplicateHistory() throws {
-        let first = try importSample()
-        let second = try importSample()
+    @Test func importingTwiceDoesNotDuplicateHistory() async throws {
+        let first = try await importSample()
+        let second = try await importSample()
         #expect(first.historyImported == 1)
         #expect(second.historyImported == 0 && second.duplicateHistory == 1)
 

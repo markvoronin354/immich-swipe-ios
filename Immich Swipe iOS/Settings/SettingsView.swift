@@ -48,7 +48,9 @@ struct SettingsView: View {
         .animation(.snappy, value: reminderInterval)
         .navigationTitle("Settings")
         .task { await model.load() }
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { model.importBackup(from: $0) }
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
+            Task { await model.importBackup(from: result) }
+        }
         .fileExporter(isPresented: $isExporting, document: model.exportDocument, contentType: .json, defaultFilename: model.exportFileName) {
             model.finishExport($0)
         }
@@ -224,8 +226,15 @@ struct SettingsView: View {
                 SettingsRow(title: "Import database", subtitle: "Restore data from a JSON file. Works with backups from the Android app.", systemImage: "square.and.arrow.down")
             }
         } header: {
-            Text("Database")
+            HStack {
+                Text("Database")
+                if model.isBusyWithBackup {
+                    Spacer()
+                    ProgressView().controlSize(.small)
+                }
+            }
         }
+        .disabled(model.isBusyWithBackup)
         .buttonStyle(.plain)
         .alert(
             databaseAction == .delete ? "Delete data?" : "Export data",
@@ -244,7 +253,8 @@ struct SettingsView: View {
 
     private func run(_ action: DatabaseAction?, scope: SettingsModel.Scope) {
         switch action {
-        case .export: if model.prepareExport(scope) { isExporting = true }
+        case .export:
+            Task { if await model.prepareExport(scope) { isExporting = true } }
         case .delete: model.deleteData(scope)
         case nil: break
         }
