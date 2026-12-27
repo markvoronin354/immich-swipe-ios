@@ -134,14 +134,15 @@ struct ApplyChangesTests {
 
         let sent = writes
         #expect(sent.map { "\($0.method) \($0.path)" } == [
-            "DELETE /api/assets", "PATCH /api/assets", "PATCH /api/assets", "PUT /api/assets/e/edits", "PATCH /api/assets",
+            "PATCH /api/assets", "DELETE /api/assets", "PATCH /api/assets", "PATCH /api/assets", "PUT /api/assets/e/edits",
         ])
-        #expect(sent[0].body["ids"] as? [String] == ["b"])
-        #expect(sent[0].body["force"] as? Bool == false, "deletes must go to the trash, never be forced")
-        #expect(sent[1].body["visibility"] as? String == "archive" && sent[1].body["ids"] as? [String] == ["c"])
-        #expect(sent[2].body["visibility"] as? String == "locked" && sent[2].body["ids"] as? [String] == ["d"])
-        #expect((sent[3].body["edits"] as? [[String: Any]])?.first?["action"] as? String == "rotate")
-        #expect(sent[4].body["isFavorite"] as? Bool == true && sent[4].body["ids"] as? [String] == ["e"])
+        // Favourites go first, as Immich refuses to change a photo once it's locked.
+        #expect(sent[0].body["isFavorite"] as? Bool == true && sent[0].body["ids"] as? [String] == ["e"])
+        #expect(sent[1].body["ids"] as? [String] == ["b"])
+        #expect(sent[1].body["force"] as? Bool == false, "deletes must go to the trash, never be forced")
+        #expect(sent[2].body["visibility"] as? String == "archive" && sent[2].body["ids"] as? [String] == ["c"])
+        #expect(sent[3].body["visibility"] as? String == "locked" && sent[3].body["ids"] as? [String] == ["d"])
+        #expect((sent[4].body["edits"] as? [[String: Any]])?.first?["action"] as? String == "rotate")
 
         let outcome = try #require(model.lastOutcome)
         #expect(!outcome.hasFailures)
@@ -161,6 +162,7 @@ struct ApplyChangesTests {
         #expect(favoured.isFavorite && favoured.isEdited)
         #expect(model.favoriteOverrides.isEmpty && model.rotations.isEmpty)
         #expect(model.plan.isEmpty)
+        #expect(try store.pendingEdits(userID: "u") == PendingEdits(), "nothing is left saved to send either")
         #expect(!model.deck.canUndo, "applied decisions can't be undone")
         #expect(model.serverTotal == 3)
     }
@@ -252,6 +254,9 @@ struct ApplyChangesTests {
         model.decide(.keep)
         await model.apply()
         #expect(!writes.contains { $0.path.hasSuffix("/edits") })
+        // It can never be sent, so it isn't left waiting to be applied either.
+        #expect(model.rotations.isEmpty)
+        #expect(try store.pendingEdits(userID: "u") == PendingEdits())
     }
 
     @Test func decidingAgainAfterApplyIsPendingAgain() async throws {

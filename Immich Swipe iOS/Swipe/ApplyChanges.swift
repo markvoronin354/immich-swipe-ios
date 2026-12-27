@@ -51,7 +51,16 @@ struct ApplyChanges {
         var outcome = ApplyOutcome()
         AppLog.i("ApplySwipeDecisionsUseCase", "Applying changes: \(plan.delete.count) to delete, \(plan.keep.count) kept, \(plan.archive.count) archive, \(plan.lock.count) locked")
 
-        // 1. Delete. Never forced, so photos go to the Immich trash and can be restored from there.
+        // 1. Favourites, first: Immich refuses to change a photo once it's locked, as on Android. The plan
+        // leaves out photos being deleted.
+        let favoritesOn = await process(plan.favoritesOn) { try await client.updateAssets(ids: $0, isFavorite: true) }
+        for id in favoritesOn.completed { outcome.favoritesApplied[id] = true }
+        record(favoritesOn.error, for: .favorites, in: &outcome)
+        let favoritesOff = await process(plan.favoritesOff) { try await client.updateAssets(ids: $0, isFavorite: false) }
+        for id in favoritesOff.completed { outcome.favoritesApplied[id] = false }
+        record(favoritesOff.error, for: .favorites, in: &outcome)
+
+        // 2. Delete. Never forced, so photos go to the Immich trash and can be restored from there.
         let deleted = await process(plan.delete.map(\.id)) { try await client.deleteAssets(ids: $0, force: false) }
         outcome.deletedIDs = deleted.completed
         let sizes = Dictionary(plan.delete.map { ($0.id, $0.fileSize ?? 0) }, uniquingKeysWith: { first, _ in first })
@@ -61,18 +70,18 @@ struct ApplyChanges {
         // for photos that no longer exist, so it's not reported as a failed delete.
         local("forget deleted decisions") { try decisions.remove(assetIDs: deleted.completed, userID: userID) }
 
-        // 2. Archive.
+        // 3. Archive.
         let archived = await process(plan.archive.map(\.id)) { try await client.updateAssets(ids: $0, visibility: .archive) }
         outcome.archivedIDs = archived.completed
         record(archived.error, for: .archive, in: &outcome)
 
-        // 3. Lock. Locked photos leave the library view, so their decisions are forgotten too.
+        // 4. Lock. Locked photos leave the library view, so their decisions are forgotten too.
         let locked = await process(plan.lock.map(\.id)) { try await client.updateAssets(ids: $0, visibility: .locked) }
         outcome.lockedIDs = locked.completed
         record(locked.error, for: .lock, in: &outcome)
         local("forget locked decisions") { try decisions.remove(assetIDs: locked.completed, userID: userID) }
 
-        // 4. Rotation, one photo at a time. A network error ends the step; other errors skip that photo.
+        // 5. Rotation, one photo at a time. A network error ends the step; other errors skip that photo.
         for rotation in plan.rotations {
             // Read first: the server starts making new images the moment the edit lands.
             let thumbhash = try? await client.getAssetInfo(id: rotation.assetID).thumbhash
@@ -85,14 +94,6 @@ struct ApplyChanges {
                 if error is URLError { break }
             }
         }
-
-        // 5. Favourites.
-        let favoritesOn = await process(plan.favoritesOn) { try await client.updateAssets(ids: $0, isFavorite: true) }
-        for id in favoritesOn.completed { outcome.favoritesApplied[id] = true }
-        record(favoritesOn.error, for: .favorites, in: &outcome)
-        let favoritesOff = await process(plan.favoritesOff) { try await client.updateAssets(ids: $0, isFavorite: false) }
-        for id in favoritesOff.completed { outcome.favoritesApplied[id] = false }
-        record(favoritesOff.error, for: .favorites, in: &outcome)
 
         // 6. Local bookkeeping. Kept photos have no server step, so they're only recorded once every
         // delete, archive and lock worked; otherwise a retry would apply and count them properly.

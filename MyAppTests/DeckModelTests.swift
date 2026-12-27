@@ -375,6 +375,41 @@ struct DeckModelTests {
         #expect(model.rotations.isEmpty)
     }
 
+    @Test func favouriteAndRotationSurviveReopeningTheDeck() async throws {
+        serveThreePages()
+        let first = makeModel(.all)
+        await first.load()
+        first.toggleFavoriteForCurrent() // e
+        first.rotateCurrent()
+
+        // A new deck, as after leaving the album or restarting the app.
+        let reopened = makeModel(.all)
+        await reopened.load()
+        #expect(reopened.favoriteOverrides == ["e": true])
+        #expect(reopened.rotations == ["e": 90])
+        #expect(!reopened.plan.favoritesOn.isEmpty && !reopened.plan.rotations.isEmpty)
+    }
+
+    @Test func undoingAFavoriteSwipeIsSavedToo() async throws {
+        serveThreePages()
+        let model = makeModel(.all)
+        await model.load()
+        model.swipe(.favorite) // e
+        #expect(try store.pendingEdits(userID: "u").favorites == ["e": true])
+        model.undo()
+        #expect(try store.pendingEdits(userID: "u") == PendingEdits())
+    }
+
+    @Test func aSavedFavoriteTheServerAlreadyHasIsDropped() async throws {
+        serveThreePages()
+        // e isn't a favourite on the server, so a saved "not a favourite" has nothing left to send.
+        try store.setPendingFavorite(false, assetID: "e", albumID: Album.virtualAllID, userID: "u")
+        let model = makeModel(.all)
+        await model.load()
+        #expect(model.favoriteOverrides.isEmpty)
+        #expect(try store.pendingEdits(userID: "u") == PendingEdits())
+    }
+
     @Test func favoriteSwipeFavoritesAndKeepsAndUndoTakesItBack() async {
         serveThreePages()
         let model = makeModel(.all)
@@ -709,10 +744,15 @@ struct DeckModelTests {
         #expect(await listingCache.assets(userID: "u", albumID: Album.virtualAllID).map(\.id).sorted() == ["a", "b", "d", "e", "f"])
     }
 
-    /// Opens the deck once with "c" in the library and a pending decision on it, then again after the
-    /// server stopped listing it. `detail` is what the server answers when asked about "c" itself.
-    private func reopenWithoutC(detail: (status: Int, json: String)) async throws -> DeckModel {
-        try store.save(.delete, assetID: "c", albumID: Album.virtualAllID, userID: "u", fileSize: 100)
+    /// Opens the deck once with "c" in the library and a pending decision on it (or, if not `decided`, only a
+    /// pending favourite), then again after the server stopped listing it. `detail` is what the server answers
+    /// when asked about "c" itself.
+    private func reopenWithoutC(detail: (status: Int, json: String), decided: Bool = true) async throws -> DeckModel {
+        if decided {
+            try store.save(.delete, assetID: "c", albumID: Album.virtualAllID, userID: "u", fileSize: 100)
+        } else {
+            try store.setPendingFavorite(true, assetID: "c", albumID: Album.virtualAllID, userID: "u")
+        }
         serveNewestFirst(library)
         await makeModel(.all).load()
 
@@ -744,6 +784,12 @@ struct DeckModelTests {
         #expect(try store.allDecisions(userID: "u")["c"] == nil)
         #expect(model.deck.decision(for: "c") == nil)
         #expect(!model.deck.canUndo)
+    }
+
+    @Test func aPendingFavoriteOnAPhotoGoneFromTheServerIsDropped() async throws {
+        let model = try await reopenWithoutC(detail: (404, "{}"), decided: false)
+        #expect(try store.pendingEdits(userID: "u") == PendingEdits())
+        #expect(model.favoriteOverrides.isEmpty)
     }
 
     @Test(arguments: [

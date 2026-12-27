@@ -128,4 +128,39 @@ struct DecisionStoreTests {
         #expect(stats.totalLocked == 1)
         #expect(stats.totalSwiped == 6)
     }
+
+    // MARK: Pending favourites and rotations
+
+    @Test func pendingEditsAreKeptPerAssetAndDroppedWhenNothingIsLeft() throws {
+        try store.setPendingFavorite(true, assetID: "x1", albumID: "a", userID: "u")
+        try store.setPendingRotation(90, assetID: "x1", albumID: "a", userID: "u")
+        try store.setPendingFavorite(false, assetID: "x2", albumID: "a", userID: "other")
+        #expect(try store.pendingEdits(userID: "u") == PendingEdits(favorites: ["x1": true], rotations: ["x1": 90]))
+
+        try store.setPendingFavorite(nil, assetID: "x1", albumID: "a", userID: "u")
+        #expect(try store.pendingEdits(userID: "u") == PendingEdits(favorites: [:], rotations: ["x1": 90]), "the rotation stays")
+        try store.setPendingRotation(nil, assetID: "x1", albumID: "a", userID: "u")
+        #expect(try store.pendingEdits(userID: "u") == PendingEdits())
+        #expect(try store.pendingEdits(userID: "other").favorites == ["x2": false])
+    }
+
+    @Test func pendingEditsCountAsUnsyncedUnlessADecisionIsAlreadyWaiting() throws {
+        try store.save(.keep, assetID: "x1", albumID: "a", userID: "u", fileSize: nil)
+        try store.setPendingFavorite(true, assetID: "x1", albumID: "a", userID: "u") // a Favorite swipe: counted once
+        try store.setPendingRotation(90, assetID: "x2", albumID: "a", userID: "u")
+
+        let progress = try store.progressByAlbum(userID: "u")["a"]
+        #expect(progress?.decided == 1)
+        #expect(progress?.unsynced == 2)
+    }
+
+    @Test func removingPendingEditsAndAllDataForgetsThem() throws {
+        try store.setPendingFavorite(true, assetID: "x1", albumID: "a", userID: "u")
+        try store.setPendingFavorite(true, assetID: "x2", albumID: "a", userID: "u")
+        try store.removePendingEdits(assetIDs: ["x1"], userID: "u")
+        #expect(try store.pendingEdits(userID: "u").favorites == ["x2": true])
+
+        try store.removeAllData(userID: "u")
+        #expect(try store.pendingEdits(userID: "u") == PendingEdits())
+    }
 }

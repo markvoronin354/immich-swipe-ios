@@ -116,6 +116,10 @@ final class DeckModel {
         async let savedListing = cache.assets(userID: user, albumID: listing)
         stored = (try? await decisions.allDecisionsInBackground(userID: userID)) ?? [:]
         syncedIDs = Set(stored.filter { $0.value.isSynced }.keys)
+        // Favourites and rotations still to send, from this deck or another one, so they aren't lost on leaving.
+        let edits = (try? await decisions.pendingEditsInBackground(userID: userID)) ?? PendingEdits()
+        favoriteOverrides = edits.favorites
+        rotations = edits.rotations
 
         do {
             if let first = source.firstSearch(order: sortOrder, includeArchived: includeArchived) {
@@ -180,7 +184,9 @@ final class DeckModel {
                 }
                 let stale = Set(loaded.map(\.id)).subtracting(fetched)
                 if !stale.isEmpty {
-                    stalePendingIDs = stale.filter { deck.decision(for: $0) != nil && !syncedIDs.contains($0) }
+                    stalePendingIDs = stale.filter {
+                        (deck.decision(for: $0) != nil && !syncedIDs.contains($0)) || favoriteOverrides[$0] != nil || rotations[$0] != nil
+                    }
                     removeFromPile(stale)
                     await resort()
                     // Without a card here, their decisions and undo steps would act on nothing visible.
@@ -338,7 +344,16 @@ final class DeckModel {
             AppLog.w("SwipeViewModel", "Could not drop pending decisions on photos gone from the server: \(error.localizedDescription)")
             return
         }
-        for id in gone { stored[id] = nil }
+        for id in gone {
+            stored[id] = nil
+            favoriteOverrides[id] = nil
+            rotations[id] = nil
+        }
+        do {
+            try decisions.removePendingEdits(assetIDs: gone, userID: userID)
+        } catch {
+            AppLog.w("SwipeViewModel", "Could not drop pending edits on photos gone from the server: \(error.localizedDescription)")
+        }
     }
 
     /// Only the date orders match the order pages come from the server in.
@@ -383,7 +398,10 @@ final class DeckModel {
             }
         }
         await resort(change)
-        if fromServer { pendingJump = false }
+        if fromServer {
+            pendingJump = false
+            dropFavoritesTheServerAlreadyHas(items)
+        }
         mergeStoredDecisions(for: change.added.map(\.id))
     }
 
@@ -604,7 +622,7 @@ final class DeckModel {
 
     private func undoSwipeFavorite(_ assetID: String) {
         guard let before = swipeFavorites.removeValue(forKey: assetID) else { return }
-        favoriteOverrides[assetID] = before
+        setFavoriteOverride(before, for: assetID)
     }
 
     /// Forgets every decision for the photos in this deck.
@@ -651,7 +669,29 @@ final class DeckModel {
         let newValue = !isFavorite(asset)
         lastOutcome = nil
         // Setting it back to what the server has means there's nothing to send.
-        favoriteOverrides[asset.id] = newValue == asset.isFavorite ? nil : newValue
+        setFavoriteOverride(newValue == asset.isFavorite ? nil : newValue, for: asset.id)
+    }
+
+    /// Changes a favourite still to send, here and in the store.
+    private func setFavoriteOverride(_ value: Bool?, for assetID: String) {
+        favoriteOverrides[assetID] = value
+        persist { try decisions.setPendingFavorite(value, assetID: assetID, albumID: source.albumID, userID: userID) }
+    }
+
+    /// Changes a rotation still to send, here and in the store.
+    private func setRotation(_ angle: Int?, for assetID: String) {
+        rotations[assetID] = angle
+        persist { try decisions.setPendingRotation(angle, assetID: assetID, albumID: source.albumID, userID: userID) }
+    }
+
+    /// A favourite saved earlier may already be on the server, set there from Immich itself, say. Then
+    /// there's nothing left to send for it. Only for photos fresh from the server: the saved listing may be
+    /// out of date. Not while applying, when the server may just have been told otherwise.
+    private func dropFavoritesTheServerAlreadyHas(_ fetched: [Asset]) {
+        guard !favoriteOverrides.isEmpty, !isApplying else { return }
+        for asset in fetched where favoriteOverrides[asset.id] == asset.isFavorite {
+            setFavoriteOverride(nil, for: asset.id)
+        }
     }
 
     /// How far the photo is turned on screen.
@@ -661,7 +701,7 @@ final class DeckModel {
         guard let asset = deck.current else { return }
         let next = ((rotations[asset.id] ?? 0) + 90) % 360
         lastOutcome = nil
-        rotations[asset.id] = next == 0 ? nil : next
+        setRotation(next == 0 ? nil : next, for: asset.id)
     }
 
     func move(to index: Int) { deck.move(to: index) }
@@ -800,7 +840,7 @@ final class DeckModel {
             let deleted = Set(outcome.deletedIDs)
             localIDs = await LocalPhotoDeletion.localIdentifiers(matching: plan.delete.filter { deleted.contains($0.id) })
         }
-        integrate(outcome)
+        integrate(outcome, of: plan)
         lastOutcome = outcome
         isApplying = false
         if !localIDs.isEmpty {
@@ -861,7 +901,7 @@ final class DeckModel {
         imageRevision += 1
     }
 
-    private func integrate(_ outcome: ApplyOutcome) {
+    private func integrate(_ outcome: ApplyOutcome, of plan: ApplyPlan) {
         // Deleted photos are in the Immich trash and locked ones left the library, so neither belongs in the deck.
         let gone = Set(outcome.removedIDs)
         if !gone.isEmpty {
@@ -874,6 +914,7 @@ final class DeckModel {
                 favoriteOverrides[id] = nil
                 rotations[id] = nil
             }
+            persist { try decisions.removePendingEdits(assetIDs: gone, userID: userID) }
             if let serverTotal { self.serverTotal = max(serverTotal - gone.count, 0) }
             deck.removeAssets(gone)
         }
@@ -883,7 +924,8 @@ final class DeckModel {
         // Favourites now live on the server, so the photo itself should say so.
         let favorites = outcome.favoritesApplied
         if !favorites.isEmpty {
-            for id in favorites.keys { favoriteOverrides[id] = nil }
+            // A favourite changed again while the apply ran is still to send.
+            for (id, value) in favorites where favoriteOverrides[id] == value { setFavoriteOverride(nil, for: id) }
             let applyFavorites: (inout Asset) -> Void = { asset in
                 if let value = favorites[asset.id] { asset.isFavorite = value }
             }
@@ -894,10 +936,15 @@ final class DeckModel {
         // Rotated photos are now edited on the server, and their old images are out of date.
         let rotated = Set(outcome.rotatedIDs)
         if !rotated.isEmpty {
+            let sent = Dictionary(plan.rotations.map { ($0.assetID, $0.angle) }, uniquingKeysWith: { first, _ in first })
             for id in rotated {
-                // Keep showing the old image turned: the server only starts on the new ones now.
-                if let angle = rotations[id] { rotationsSettling[id] = angle }
-                rotations[id] = nil
+                // Keep showing the old image turned: the server only starts on the new ones now. Turned again
+                // while the apply ran, the photo keeps the extra turn; it's edited now, so the next apply skips
+                // it, as for any edited photo.
+                guard let angle = sent[id] else { continue }
+                rotationsSettling[id] = angle
+                let rest = ((rotations[id] ?? 0) - angle + 360) % 360
+                setRotation(rest == 0 ? nil : rest, for: id)
             }
             let markEdited: (inout Asset) -> Void = { asset in
                 if rotated.contains(asset.id) { asset.isEdited = true }
@@ -912,6 +959,10 @@ final class DeckModel {
                 }
             }
         }
+
+        // Rotations on photos Immich already has edits for are never sent (the review says so), and would
+        // otherwise wait to be applied for good.
+        for id in plan.skippedRotationIDs where rotations[id] != nil { setRotation(nil, for: id) }
 
         // Applied decisions can't be undone, and the deck returns to the first photo still to sort.
         deck.clearHistory()

@@ -63,6 +63,36 @@ final class SyncHistoryRecord {
     }
 }
 
+/// A favourite or rotation changed in the app that the server doesn't have yet, so it survives leaving the deck
+/// and restarting the app until "Apply changes" sends it. Android's `pending_favorites` table keeps favourites
+/// only; rotations are kept here too.
+@Model
+final class PendingEditRecord {
+    #Unique<PendingEditRecord>([\.assetID, \.userID])
+    #Index<PendingEditRecord>([\.userID])
+
+    var assetID: String
+    var userID: String
+    /// The album (real or virtual) the change was made in, for its "to apply" count on Home.
+    var albumID: String
+    /// The favourite value to send, or nil when there's none to send.
+    var favorite: Bool?
+    /// The rotation to send in degrees, or nil when there's none to send.
+    var rotation: Int?
+
+    init(assetID: String, userID: String, albumID: String) {
+        self.assetID = assetID
+        self.userID = userID
+        self.albumID = albumID
+    }
+}
+
+/// The favourites and rotations still to send, by asset ID.
+nonisolated struct PendingEdits: Equatable, Sendable {
+    var favorites: [String: Bool] = [:]
+    var rotations: [String: Int] = [:]
+}
+
 /// A stored decision as a plain value, safe to hand to views and the deck logic.
 nonisolated struct StoredDecision: Hashable, Sendable {
     var decision: SwipeDecision
@@ -90,7 +120,7 @@ final class DecisionStore {
     /// SwiftData `IN` predicates get slow with very long lists, so ID batches are split.
     private static let batchSize = 500
 
-    static let schema = Schema([DecisionRecord.self, SyncHistoryRecord.self])
+    static let schema = Schema([DecisionRecord.self, SyncHistoryRecord.self, PendingEditRecord.self])
 
     init(container: ModelContainer) {
         self.container = container
@@ -131,7 +161,8 @@ final class DecisionStore {
         return (decided, unsynced)
     }
 
-    /// Decided and unsynced counts per album, keyed by the album each decision was made in.
+    /// Decided and unsynced counts per album, keyed by the album each decision was made in. A favourite or
+    /// rotation still to send counts as unsynced too, unless its photo already has a decision waiting.
     ///
     /// This undercounts real albums whose photos were decided elsewhere (for example in "All"),
     /// because that needs the album's asset list. The swipe deck uses the full rule.
@@ -151,6 +182,11 @@ final class DecisionStore {
     }
 
     @concurrent
+    nonisolated func pendingEditsInBackground(userID: String) async throws -> PendingEdits {
+        try Self.pendingEdits(userID: userID, in: ModelContext(container))
+    }
+
+    @concurrent
     nonisolated func progressByAlbumInBackground(userID: String) async throws -> [String: AlbumProgress] {
         try Self.progressByAlbum(userID: userID, in: ModelContext(container))
     }
@@ -164,11 +200,32 @@ final class DecisionStore {
         var descriptor = FetchDescriptor<DecisionRecord>(predicate: #Predicate { $0.userID == userID })
         descriptor.propertiesToFetch = [\.albumID, \.isSynced]
         var result: [String: AlbumProgress] = [:]
+        var waiting: Set<String> = []
         for record in try context.fetch(descriptor) {
             result[record.albumID, default: AlbumProgress()].decided += 1
-            if !record.isSynced { result[record.albumID, default: AlbumProgress()].unsynced += 1 }
+            if !record.isSynced {
+                result[record.albumID, default: AlbumProgress()].unsynced += 1
+                waiting.insert(record.assetID)
+            }
+        }
+        for edit in try context.fetch(FetchDescriptor<PendingEditRecord>(predicate: #Predicate { $0.userID == userID }))
+        where !waiting.contains(edit.assetID) {
+            result[edit.albumID, default: AlbumProgress()].unsynced += 1
         }
         return result
+    }
+
+    private nonisolated static func pendingEdits(userID: String, in context: ModelContext) throws -> PendingEdits {
+        var edits = PendingEdits()
+        for record in try context.fetch(FetchDescriptor<PendingEditRecord>(predicate: #Predicate { $0.userID == userID })) {
+            if let favorite = record.favorite { edits.favorites[record.assetID] = favorite }
+            if let rotation = record.rotation { edits.rotations[record.assetID] = rotation }
+        }
+        return edits
+    }
+
+    func pendingEdits(userID: String) throws -> PendingEdits {
+        try Self.pendingEdits(userID: userID, in: context)
     }
 
     func syncHistory(userID: String) throws -> [SyncHistoryRecord] {
@@ -220,6 +277,24 @@ final class DecisionStore {
         try remove(assetIDs: albumAssetIDs, userID: userID)
     }
 
+    /// Records the favourite to send for an asset; nil means there's none to send.
+    func setPendingFavorite(_ favorite: Bool?, assetID: String, albumID: String, userID: String) throws {
+        try updatePendingEdit(assetID: assetID, albumID: albumID, userID: userID) { $0.favorite = favorite }
+    }
+
+    /// Records the rotation to send for an asset; nil means there's none to send.
+    func setPendingRotation(_ rotation: Int?, assetID: String, albumID: String, userID: String) throws {
+        try updatePendingEdit(assetID: assetID, albumID: albumID, userID: userID) { $0.rotation = rotation }
+    }
+
+    /// Forgets the favourites and rotations still to send for these assets, for example once they're deleted.
+    func removePendingEdits(assetIDs: some Collection<String>, userID: String) throws {
+        for record in try pendingEditRecords(userID: userID, assetIDs: Set(assetIDs)) {
+            context.delete(record)
+        }
+        try context.save()
+    }
+
     func markSynced(assetIDs: some Collection<String>, userID: String) throws {
         try inSavedBatches(Array(Set(assetIDs))) { batch in
             for record in try records(userID: userID, assetIDs: Set(batch)) {
@@ -237,6 +312,7 @@ final class DecisionStore {
     func removeAllData(userID: String) throws {
         try context.delete(model: DecisionRecord.self, where: #Predicate { $0.userID == userID })
         try context.delete(model: SyncHistoryRecord.self, where: #Predicate { $0.userID == userID })
+        try context.delete(model: PendingEditRecord.self, where: #Predicate { $0.userID == userID })
         try context.save()
     }
 
@@ -279,6 +355,7 @@ final class DecisionStore {
     func removeAllAccountsData() throws {
         try context.delete(model: DecisionRecord.self)
         try context.delete(model: SyncHistoryRecord.self)
+        try context.delete(model: PendingEditRecord.self)
         try context.save()
     }
 
@@ -367,6 +444,33 @@ final class DecisionStore {
             try change(items[start..<min(start + Self.batchSize, items.count)])
             try context.save()
         }
+    }
+
+    /// Changes one asset's pending edit, and drops the row once nothing is left to send.
+    private func updatePendingEdit(assetID: String, albumID: String, userID: String, _ change: (PendingEditRecord) -> Void) throws {
+        let existing = try pendingEditRecords(userID: userID, assetIDs: [assetID]).first
+        let record = existing ?? PendingEditRecord(assetID: assetID, userID: userID, albumID: albumID)
+        record.albumID = albumID
+        change(record)
+        let isEmpty = record.favorite == nil && record.rotation == nil
+        if existing == nil {
+            guard !isEmpty else { return }
+            context.insert(record)
+        } else if isEmpty {
+            context.delete(record)
+        }
+        try context.save()
+    }
+
+    private func pendingEditRecords(userID: String, assetIDs: Set<String>) throws -> [PendingEditRecord] {
+        guard !assetIDs.isEmpty else { return [] }
+        let ids = Array(assetIDs)
+        var result: [PendingEditRecord] = []
+        for start in stride(from: 0, to: ids.count, by: Self.batchSize) {
+            let batch = Array(ids[start..<min(start + Self.batchSize, ids.count)])
+            result += try context.fetch(FetchDescriptor<PendingEditRecord>(predicate: #Predicate { $0.userID == userID && batch.contains($0.assetID) }))
+        }
+        return result
     }
 
     private func records(userID: String, assetIDs: Set<String>) throws -> [DecisionRecord] {
