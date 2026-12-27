@@ -32,8 +32,31 @@ nonisolated struct AssetListCache: Sendable {
         }
     }
 
+    /// What the last complete load of a listing found (Android's `album_sync_state`): the server's raw total, which
+    /// counts other users' photos and hidden clips too, and how many photos the listing kept.
+    struct SyncState: Codable, Equatable, Sendable {
+        var rawServerTotal: Int
+        var ownedCount: Int
+    }
+
+    @concurrent func syncState(userID: String, albumID: String) async -> SyncState? {
+        guard let data = try? Data(contentsOf: stateFile(userID: userID, albumID: albumID)) else { return nil }
+        return try? JSONDecoder().decode(SyncState.self, from: data)
+    }
+
+    @concurrent func saveSyncState(_ state: SyncState, userID: String, albumID: String) async {
+        let url = stateFile(userID: userID, albumID: albumID)
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(state).write(to: url, options: .atomic)
+    }
+
     private func file(userID: String, albumID: String) -> URL {
         directory.appending(path: userID, directoryHint: .isDirectory).appending(path: "\(albumID).json")
+    }
+
+    /// In a folder of its own, so `remove` doesn't take it for a listing.
+    private func stateFile(userID: String, albumID: String) -> URL {
+        directory.appending(path: userID, directoryHint: .isDirectory).appending(path: "sync-state", directoryHint: .isDirectory).appending(path: "\(albumID).json")
     }
 
     private static func read(_ url: URL) -> [Asset]? {

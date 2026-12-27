@@ -700,15 +700,16 @@ struct DeckModelTests {
     // MARK: Saved listing (spec §3.5)
 
     /// Serves `ids` newest first, two per page, as (id, date) pairs. The detail endpoint marks every photo a favourite.
-    private func serveNewestFirst(_ assets: [(String, String)]) {
+    private func serveNewestFirst(_ assets: [(String, String)], ownedBySomeoneElse: Set<String> = [], statisticsFail: Bool = false) {
         RoutingServer.route { path, body in
             switch path {
             case "/api/search/statistics":
+                if statisticsFail { return (403, #"{"message":"Missing required permission: asset.statistics"}"#) }
                 return (200, #"{"total":\#(assets.count)}"#)
             case "/api/search/metadata":
                 if sendsFlatFiltersWithACursor(body) { return (400, #"{"message":"Deprecated field cannot be combined with cursor"}"#) }
                 let page = Int(body["cursor"] as? String ?? "0") ?? 0
-                let items = assets.dropFirst(page * 2).prefix(2).map { assetJSON($0.0, date: $0.1) }.joined(separator: ",")
+                let items = assets.dropFirst(page * 2).prefix(2).map { assetJSON($0.0, date: $0.1, owner: ownedBySomeoneElse.contains($0.0) ? "other" : "u") }.joined(separator: ",")
                 let next = (page + 1) * 2 < assets.count ? #""\#(page + 1)""# : "null"
                 return (200, #"{"assets":{"items":[\#(items)],"total":2,"nextPage":null,"nextCursor":\#(next)}}"#)
             default:
@@ -734,6 +735,45 @@ struct DeckModelTests {
         #expect(model.deck.assets.map(\.id) == ["e", "d", "c", "b", "a"])
         #expect(model.deck.current?.id == "e")
         #expect(!model.isLoadingMore)
+    }
+
+    @Test func aSharedAlbumWithOthersPhotosPastPageOneOpensFromTheSavedListing() async {
+        // "b" is someone else's, on page 2, so page 1 can't tell the album holds only 4 photos to sort.
+        serveNewestFirst(library, ownedBySomeoneElse: ["b"])
+        let first = makeModel(.all)
+        await first.load()
+        #expect(first.serverTotal == 4, "exact once every page has been seen")
+        #expect(RoutingServer.searchBodies.count == 3)
+
+        let model = makeModel(.all)
+        await model.load()
+        #expect(RoutingServer.searchBodies.count == 4, "only page 1, to confirm the saved listing is current")
+        #expect(model.deck.assets.map(\.id) == ["e", "d", "c", "a"])
+        #expect(model.serverTotal == 4)
+    }
+
+    @Test func withoutTheStatisticsASharedAlbumIsAlwaysPagedAgain() async {
+        // The page's own total says nothing about the album, so two visits can't be told apart by it.
+        serveNewestFirst(library, ownedBySomeoneElse: ["b"], statisticsFail: true)
+        await makeModel(.all).load()
+        #expect(await listingCache.syncState(userID: "u", albumID: Album.virtualAllID) == nil)
+
+        serveNewestFirst(library + [("z", "2023-01")], ownedBySomeoneElse: ["b"], statisticsFail: true)
+        let model = makeModel(.all)
+        await model.load()
+        #expect(model.deck.assets.map(\.id).contains("z"), "a photo added past page 1 isn't hidden")
+    }
+
+    @Test func aChangedServerCountPagesAgainDespiteAMatchingFirstPage() async {
+        serveNewestFirst(library, ownedBySomeoneElse: ["b"])
+        await makeModel(.all).load()
+
+        // Someone else added a photo past page 1: the first page is the same, but the count isn't.
+        serveNewestFirst(library + [("z", "2023-01")], ownedBySomeoneElse: ["b", "z"])
+        let model = makeModel(.all)
+        await model.load()
+        #expect(RoutingServer.searchBodies.count == 3, "every page, on the new server") // a new route starts a new log
+        #expect(model.serverTotal == 4)
     }
 
     @Test func changedLibraryIsPagedAgainAndDropsRemovedPhotos() async {

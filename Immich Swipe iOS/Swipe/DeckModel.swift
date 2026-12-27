@@ -55,6 +55,8 @@ final class DeckModel {
     private var hiddenIDs: Set<String> = []
     /// The server's own total, which counts those photos too.
     private var reportedTotal = 0
+    /// Whether `serverTotal` comes from the last complete load, which later pages can't improve on.
+    private var usesSyncedTotal = false
     /// Deleted or locked by "Apply changes". Pages already in flight predate that, so they're filtered out.
     private var removedIDs: Set<String> = []
     /// Saved photos with a decision still to apply that the server no longer listed after a complete pass.
@@ -118,6 +120,7 @@ final class DeckModel {
         // read side by side, off the main actor. Duplicates have no saved listing; that read finds no file.
         let (cache, user, listing) = (listingCache, userID, listingID)
         async let savedListing = cache.assets(userID: user, albumID: listing)
+        async let savedSyncState = cache.syncState(userID: user, albumID: listing)
         stored = (try? await decisions.allDecisionsInBackground(userID: userID)) ?? [:]
         syncedIDs = Set(stored.filter { $0.value.isSynced }.keys)
         // Favourites and rotations still to send, from this deck or another one, so they aren't lost on leaving.
@@ -127,7 +130,7 @@ final class DeckModel {
 
         do {
             if let first = source.firstSearch(order: sortOrder, includeArchived: includeArchived) {
-                try await loadListing(startingWith: first, cached: await savedListing)
+                try await loadListing(startingWith: first, cached: await savedListing, syncState: await savedSyncState)
                 dropPendingDecisionsOnForeignPhotos()
                 recordNothingToSort()
             } else {
@@ -154,8 +157,9 @@ final class DeckModel {
     }
 
     /// Port of Android's `AssetRepository.getAssetsByAlbum` (spec §3.5).
-    /// `cached` is the listing saved last time, already read by `load()`.
-    private func loadListing(startingWith first: MetadataSearch, cached: [Asset]) async throws {
+    /// `cached` is the listing saved last time and `syncState` what its last complete load found, both already
+    /// read by `load()`.
+    private func loadListing(startingWith first: MetadataSearch, cached: [Asset], syncState: AssetListCache.SyncState?) async throws {
         // 1. Show the listing saved last time right away, sorted. The server may still change it.
         if !cached.isEmpty {
             isLoadingMore = true
@@ -167,22 +171,36 @@ final class DeckModel {
         async let statistics = try? client.searchAssetStatistics(first.statistics)
         let firstPage = try await client.searchAssets(first)
         try Task.checkCancellation()
-        reportedTotal = max(await statistics ?? 0, firstPage.total)
+        let statisticsTotal = await statistics
+        reportedTotal = max(statisticsTotal ?? 0, firstPage.total)
+        // Without the statistics (a key lacking `asset.statistics`), a newer server's search total is only the
+        // page's own size, which says nothing about the album, so the last load's state can't be compared with it.
+        let trustedSyncState = statisticsTotal == nil ? nil : syncState
+        usesSyncedTotal = trustedSyncState != nil
         let firstItems = owned(firstPage.items)
-        let total = max(reportedTotal - foreignIDs.count - hiddenIDs.count, 0)
+        // The server also counts other users' photos and hidden clips, which are skipped. Page 1 only shows those
+        // on it, so this is an estimate. The last complete load's count, moved by however much the server's
+        // changed since, is closer (Android c35554e).
+        let pageOneEstimate = max(reportedTotal - foreignIDs.count - hiddenIDs.count, 0)
+        let total = trustedSyncState.map { max($0.ownedCount + reportedTotal - $0.rawServerTotal, 0) } ?? pageOneEstimate
         serverTotal = total
 
-        // 3. With several pages, a saved listing that matches the server's total and first page is
-        //    up to date, so the other pages aren't fetched again.
-        if first.next(after: firstPage) != nil, Self.isComplete(cached, total: total, firstPage: firstItems, order: first.order) {
+        // 3. With several pages, a saved listing that matches the server and its first page is up to date, so
+        //    the other pages aren't fetched again. After a complete load, "matches" means the server's count
+        //    hasn't changed and nothing was dropped from the listing since.
+        let expectedCount = trustedSyncState.map { $0.rawServerTotal == reportedTotal ? $0.ownedCount : -1 } ?? pageOneEstimate
+        if first.next(after: firstPage) != nil, Self.isComplete(cached, count: expectedCount, firstPage: firstItems, order: first.order) {
             await receive(firstItems, fromServer: true)
+            serverTotal = cached.count
             return
         }
 
         // 4. Otherwise page through everything. Saved assets the server no longer returned are dropped
         //    only after a complete pass: a partial one just hasn't reached them yet.
+        var completedPass = false
         do {
             if let fetched = try await syncPages(startingWith: first, firstPage: firstPage) {
+                completedPass = !fetched.isEmpty || cached.isEmpty
                 if fetched.count < total {
                     AppLog.w("AssetRepo", "Sync finished but only fetched \(fetched.count) / \(total). Server might be hiding some items.")
                 }
@@ -203,6 +221,15 @@ final class DeckModel {
             throw error
         }
         await listingCache.save(loaded, userID: userID, albumID: listingID)
+        // After a complete pass the listing holds exactly the photos to sort: that's the total, and it's kept
+        // with the server's raw count so the next visit can trust the listing. An empty pass dropped nothing
+        // from it, so it can't vouch for it.
+        if completedPass {
+            serverTotal = loaded.count
+            if statisticsTotal != nil {
+                await listingCache.saveSyncState(.init(rawServerTotal: reportedTotal, ownedCount: loaded.count), userID: userID, albumID: listingID)
+            }
+        }
     }
 
     /// Pages through the search, sorting each page into the deck as it lands. As on Android, that only
@@ -289,7 +316,8 @@ final class DeckModel {
         if mine.count != assets.count || visible.count != mine.count {
             foreignIDs.formUnion(assets.filter { $0.ownerId != user }.map(\.id))
             hiddenIDs.formUnion(mine.filter { $0.visibility == .hidden }.map(\.id))
-            serverTotal = max(reportedTotal - foreignIDs.count - hiddenIDs.count, 0)
+            // The last complete load's count is better than this estimate, which only knows the pages seen so far.
+            if !usesSyncedTotal { serverTotal = max(reportedTotal - foreignIDs.count - hiddenIDs.count, 0) }
         }
         return visible
     }
@@ -365,11 +393,11 @@ final class DeckModel {
         order == .chronologicalDescending || order == .chronologicalAscending
     }
 
-    /// Spec §3.5 step 5: the saved listing has the server's total, and the first page has nothing
+    /// Spec §3.5 step 5: the saved listing has the expected number of photos, and the first page has nothing
     /// new or missing. The page is compared with the saved assets that come before its last one in
     /// the server's own order (creation date), so the check holds whatever order the deck is sorted in.
-    private nonisolated static func isComplete(_ cached: [Asset], total: Int, firstPage: [Asset], order: MetadataSearch.SortDirection?) -> Bool {
-        guard total > 0, cached.count == total, let last = firstPage.last?.fileCreatedAt else { return false }
+    private nonisolated static func isComplete(_ cached: [Asset], count: Int, firstPage: [Asset], order: MetadataSearch.SortDirection?) -> Bool {
+        guard count > 0, cached.count == count, let last = firstPage.last?.fileCreatedAt else { return false }
         let pageIDs = Set(firstPage.map(\.id))
         guard pageIDs.isSubset(of: cached.map(\.id)) else { return false }
         return cached.allSatisfy { asset in
