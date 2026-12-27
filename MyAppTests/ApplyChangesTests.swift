@@ -193,6 +193,22 @@ struct ApplyChangesTests {
         #expect(model.lastOutcome?.archivedIDs == ["a"])
     }
 
+    @Test func homeIsToldOnlyWhenTheServerCountsChanged() async throws {
+        serve(standardPile())
+        let model = makeModel()
+        var changes = 0
+        model.onServerChange = { changes += 1 }
+        await model.load()
+
+        model.decide(.keep) // a: nothing to send
+        await model.apply()
+        #expect(changes == 0)
+
+        model.decide(.archive) // b
+        await model.apply()
+        #expect(changes == 1)
+    }
+
     @Test func aRefusedStepIsFlaggedAsAMissingPermission() async throws {
         serve(standardPile(), failStatus: 403) { method, path, body in
             method == "PATCH" && path == "/api/assets" && body["visibility"] as? String == "archive"

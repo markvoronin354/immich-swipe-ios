@@ -213,6 +213,29 @@ struct HomeModelArchiveCountTests {
         #expect(model.nothingToSort == ["o"])
     }
 
+    @Test func comingBackAfterAServerChangeLoadsTheCountsAgain() async throws {
+        serveOwnCounts()
+        let model = try makeModel()
+        await model.load()
+        #expect(model.albums.first?.assetCount == 4)
+
+        // Three of the user's photos in "s" were trashed from a deck.
+        RoutingServer.route(host: Self.host) { method, path, query in
+            switch (method, path) {
+            case ("GET", "/api/albums"): return (200, #"[{"id":"s","albumName":"S","assetCount":7}]"#)
+            case ("GET", "/api/timeline/buckets"): return (200, #"[{"timeBucket":"2024-01-01","count":1}]"#)
+            case ("GET", "/api/duplicates"): return (200, "[]")
+            default: return (200, #"{"total":1}"#)
+            }
+        }
+        await model.refreshAfterReturning()
+        #expect(model.albums.first?.assetCount == 4, "nothing changed on the server, as far as Home knows")
+
+        model.noteServerChange()
+        await model.refreshAfterReturning()
+        #expect(model.albums.first?.assetCount == 1)
+    }
+
     @Test func aRefreshKeepsTheCountsUntilTheNewOnesAreIn() async throws {
         serveOwnCounts()
         let model = try makeModel()

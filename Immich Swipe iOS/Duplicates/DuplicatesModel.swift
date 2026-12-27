@@ -43,6 +43,9 @@ final class DuplicatesModel {
     private let store: DecisionStore
     private let listingCache: AssetListCache
 
+    /// Called after photos were trashed, so Home can load its counts again.
+    @ObservationIgnored var onServerChange: (() -> Void)?
+
     init(client: ImmichClient, userID: String, decisions: DecisionStore, listingCache: AssetListCache = .shared) {
         self.client = client
         self.userID = userID
@@ -230,6 +233,7 @@ final class DuplicatesModel {
             if !toDelete.isEmpty {
                 let ids = toDelete.map(\.id)
                 try await client.deleteAssets(ids: ids, force: false)
+                onServerChange?()
                 removeFromGroups(Set(ids))
                 try? store.remove(assetIDs: ids, userID: userID)
                 // Trashed photos would otherwise still be in the decks' saved listings, and show up, swipeable,

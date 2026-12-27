@@ -41,16 +41,24 @@ struct HomeView: View {
         .navigationDestination(for: HomeEntry.self) { entry in
             // Duplicates have their own screen, as on Android, rather than a swipe deck.
             if entry.kind == .duplicates {
-                DuplicatesView(model: DuplicatesModel(client: model.client, userID: model.userID, decisions: model.decisions))
+                DuplicatesView(model: {
+                    let duplicates = DuplicatesModel(client: model.client, userID: model.userID, decisions: model.decisions)
+                    duplicates.onServerChange = { [model] in model.noteServerChange() }
+                    return duplicates
+                }())
             } else {
-                SwipeDeckView(model: DeckModel(
-                    title: entry.album.albumName,
-                    source: DeckSource(entry),
-                    client: model.client,
-                    userID: model.userID,
-                    decisions: model.decisions,
-                    shuffleSeed: session.shuffleSeed
-                ))
+                SwipeDeckView(model: {
+                    let deck = DeckModel(
+                        title: entry.album.albumName,
+                        source: DeckSource(entry),
+                        client: model.client,
+                        userID: model.userID,
+                        decisions: model.decisions,
+                        shuffleSeed: session.shuffleSeed
+                    )
+                    deck.onServerChange = { [model] in model.noteServerChange() }
+                    return deck
+                }())
             }
         }
         .navigationDestination(for: SettingsRoute.self) { _ in
@@ -89,7 +97,7 @@ struct HomeView: View {
         .task { if !model.hasLoaded { await model.load() } }
         // The counts change with "Include external archives", so Home reloads, as on Android.
         .task(id: includeArchived) { if model.hasLoaded { await model.load() } }
-        .task { await model.refreshProgress() }
+        .task { await model.refreshAfterReturning() }
     }
 }
 

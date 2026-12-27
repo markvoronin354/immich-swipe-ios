@@ -73,10 +73,11 @@ Known gaps, both minor:
 - [ ] `Swipe/DeckModel.swift:164`, `:353`: compare the cache to those saved numbers, so an unchanged
   multi-page album opens from the cache even when other people's or hidden photos come after page 1.
 
-### 2.3 Refresh Home counts after changes are applied (013ee76)
-- [ ] `Home/HomeView.swift:88-92`: when coming back from a deck or from Duplicates where something was
-  changed on the server, reload the server counts (not just local progress).
-- [ ] Pass a "changed on server" flag back from `DeckModel` / `DuplicatesModel`, so plain visits don't reload.
+### 2.3 Refresh Home counts after changes are applied (013ee76). Done
+- [x] `DeckModel` and `DuplicatesModel` have an `onServerChange` callback. It's called after a delete, archive
+  or lock is applied, a photo is added to an album or one is created, or duplicates are trashed.
+- [x] `HomeModel.refreshAfterReturning()` reloads everything when Home reappears after such a change, and
+  otherwise only reads local progress, as before.
 
 ### 2.4 Backups off the main thread (512bd87). Done
 - [x] Export reads and encodes on a background context (`exportBackupInBackground`).

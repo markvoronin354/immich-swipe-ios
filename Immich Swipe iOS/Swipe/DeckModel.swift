@@ -89,6 +89,10 @@ final class DeckModel {
     /// "Include external archives", read when the deck opens.
     private let includeArchived: Bool
 
+    /// Called after the deck changed what the server counts (photos trashed, archived, locked or added to an
+    /// album), so Home can load its counts again instead of keeping the old ones until a refresh.
+    @ObservationIgnored var onServerChange: (() -> Void)?
+
     /// The saved listing for this deck. Timeline-only listings are kept apart, so turning the setting
     /// on or off never starts from a listing with the wrong photos in it.
     private var listingID: String { includeArchived ? source.albumID : "\(source.albumID)-timeline" }
@@ -792,6 +796,7 @@ final class DeckModel {
                 throw ImmichError.http(status: 400, message: failure.error)
             }
             rememberRecentAlbum(album.id)
+            onServerChange?()
         } catch {
             AppLog.e("SwipeViewModel", "Error adding asset to album \(album.albumName)", error)
             throw error
@@ -802,6 +807,7 @@ final class DeckModel {
         do {
             let album = try await client.createAlbum(name: name, assetIDs: [asset.id])
             rememberRecentAlbum(album.id)
+            onServerChange?()
             return album
         } catch {
             AppLog.e("SwipeViewModel", "Error creating album \(name)", error)
@@ -844,6 +850,7 @@ final class DeckModel {
         }
         integrate(outcome, of: plan)
         lastOutcome = outcome
+        if !outcome.deletedIDs.isEmpty || !outcome.archivedIDs.isEmpty || !outcome.lockedIDs.isEmpty { onServerChange?() }
         isApplying = false
         if !localIDs.isEmpty {
             do {

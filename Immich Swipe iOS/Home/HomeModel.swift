@@ -15,6 +15,8 @@ final class HomeModel {
     private(set) var hasLoaded = false
     /// Set when the album list itself failed. Count failures only blank out that count.
     private(set) var errorMessage: String?
+    /// Set when a deck or Duplicates changed what the server counts, so the counts on screen are out of date.
+    private var serverChanged = false
 
     let client: ImmichClient
     let userID: String
@@ -188,6 +190,21 @@ final class HomeModel {
             guard !includeArchived else { return (album.assetCount, nil) }
             let archived = (try? await client.searchAssetStatistics(StatisticsSearch(albumIds: [album.id], visibility: .archive))) ?? 0
             return (max(album.assetCount - archived, 0), nil)
+        }
+    }
+
+    /// Something opened from Home changed what the server counts.
+    func noteServerChange() { serverChanged = true }
+
+    /// Called when Home reappears: loads everything again if the server changed meanwhile (Android 013ee76),
+    /// so an album finished with deletions doesn't stay "In progress" until a manual refresh. Otherwise only
+    /// the local progress is read again.
+    func refreshAfterReturning() async {
+        if serverChanged, hasLoaded {
+            serverChanged = false
+            await load()
+        } else {
+            await refreshProgress()
         }
     }
 
