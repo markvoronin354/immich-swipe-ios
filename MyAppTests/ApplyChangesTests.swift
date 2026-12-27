@@ -134,7 +134,7 @@ struct ApplyChangesTests {
 
         let sent = writes
         #expect(sent.map { "\($0.method) \($0.path)" } == [
-            "DELETE /api/assets", "PUT /api/assets", "PUT /api/assets", "PUT /api/assets/e/edits", "PUT /api/assets",
+            "DELETE /api/assets", "PATCH /api/assets", "PATCH /api/assets", "PUT /api/assets/e/edits", "PATCH /api/assets",
         ])
         #expect(sent[0].body["ids"] as? [String] == ["b"])
         #expect(sent[0].body["force"] as? Bool == false, "deletes must go to the trash, never be forced")

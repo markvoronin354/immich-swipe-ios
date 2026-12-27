@@ -1,0 +1,184 @@
+# Porting plan: Android 4.8.0 → 5.0.0
+
+The iOS app matches Android 4.8.0 (Nov 22 2026). This plan covers what Android added up to commit
+`05cc06f` (Dec 27 2026, release 5.0.0) that iOS should get too. Paths are relative to `Immich Swipe iOS/`.
+Look up each commit with `git show <hash>` in the Android repo
+(https://github.com/markvoronin354/immich-swipe-apk).
+
+Not ported on purpose: the neumorphic and glass app styles, and Android-only animations (popups that morph
+out of their buttons, the trash can, photos flying into the counts, flying album covers).
+
+Tick each box when its change is merged.
+
+---
+
+## Phase 1: data safety (do first)
+
+### 1.1 Exact size match for "Sync deletion with device" (06df9e3)
+- [ ] `Swipe/LocalPhotoDeletion.swift`: drop the 1 MB `sizeTolerance`. `sizeMatches` only returns true when
+  both sizes are known and equal. An unknown Immich size no longer matches.
+- [ ] Update the comments that say "as on Android" so they describe the new rule.
+- [ ] Tests in `MyAppTests/LocalPhotoDeletionTests.swift`: equal sizes match; sizes 1 byte apart don't; an
+  unknown Immich size or an unknown local size doesn't match.
+
+**Why:** today a different photo with the same name, up to 1 MB bigger or smaller, can be deleted from the
+device. If Immich doesn't know a photo's size, any local file with that name matches.
+
+### 1.2 Keep pending favorites (and rotations) across restarts (5f985a1)
+- [ ] `Swipe/DeckModel.swift:634`: `favoriteOverrides` (and the pending rotations next to it) only live in
+  memory. Save them in `Swipe/DecisionStore.swift` (SwiftData), per account and asset, next to the decisions.
+- [ ] Load them when a deck opens. Clear them once they're applied, or when their photo is deleted.
+- [ ] Count them as unapplied changes, so the album shows "to apply" and the review sheet lists them.
+- [ ] Send favorites before locking photos, as Android does.
+- [ ] Check that the backup export/import (`BackupExport.swift`, `AndroidBackup.swift`) either includes them
+  or ignores them on purpose.
+- [ ] Tests: a favorite survives reopening the store; an applied favorite is cleared; a favorite on a
+  deleted photo is dropped.
+
+**Why:** a Favorite swipe saves a plain "keep" decision and holds the favorite only in memory. Leaving the
+deck or quitting the app loses the favorite, and the "keep" is later applied without it.
+
+### 1.3 Block review-list undo while applying (part of acab81b)
+- [ ] `Swipe/DeckReviewSheet.swift:41`: disable the "Undo" swipe action while an apply runs.
+  `.deleteDisabled` doesn't cover custom swipe actions.
+- [ ] Optional: in `ApplyChanges.swift:101` / `DecisionStore.swift:223`, have `markSynced` skip decisions
+  that changed after the plan was made.
+
+---
+
+## Phase 2: correct counts
+
+### 2.1 Count only your own photos on Home (684a8e7)
+- [ ] `Home/HomeModel.swift:101-141`: count the photos you own for each album and for "All Photos", as
+  Android does (`timeline/buckets` with `userId`). Fall back to `assetCount` if the server can't tell.
+- [ ] List albums with none of your photos as "Nothing to sort" without opening them first (today that only
+  happens in `DeckModel.swift:289-296`).
+- [ ] On refresh, keep the last counts until the new ones arrive (`HomeModel.swift:53` puts the raw counts
+  back first).
+- [ ] Tests in `MyAppTests/HomeSectionsTests.swift`.
+
+### 2.2 Exact album totals and cache reuse for big albums (c35554e)
+- [ ] After a full load, save the server count and the number of photos you can sort (the iOS version of
+  Android's `album_sync_state`).
+- [ ] `Swipe/DeckModel.swift:164`, `:353`: compare the cache to those saved numbers, so an unchanged
+  multi-page album opens from the cache even when other people's or hidden photos come after page 1.
+
+### 2.3 Refresh Home counts after changes are applied (013ee76)
+- [ ] `Home/HomeView.swift:88-92`: when coming back from a deck or from Duplicates where something was
+  changed on the server, reload the server counts (not just local progress).
+- [ ] Pass a "changed on server" flag back from `DeckModel` / `DuplicatesModel`, so plain visits don't reload.
+
+### 2.4 Backups off the main thread (512bd87)
+- [ ] `Settings/SettingsModel.swift:72-95`, `DecisionStore.swift:246`, `:354-357`: do the JSON work and the
+  batch saves in the background (`@concurrent` or a background `ModelContext`). Show a progress state in
+  `SettingsView.swift`.
+
+### 2.5 Small rotation gaps (977ea6c)
+- [ ] `Swipe/ApplyPlan.swift:55-59`: don't send rotations for photos being locked.
+- [ ] `Swipe/ApplyChanges.swift:76-87`: if the server has no edits API (404), keep the rotation local
+  without reporting a failure on every apply.
+
+---
+
+## Phase 3: small features
+
+### 3.1 Different haptics per action (9c5b009)
+- [ ] `Swipe/SwipeDeckView.swift:141`, `SwipeCard.swift`, `FullscreenViewer.swift`: heavy impact for delete,
+  a click for undo, a light tick for everything else, on swipes and on toolbar buttons.
+
+### 3.2 Tilt from where the photo is grabbed (b52d001)
+- [ ] `Swipe/SwipeDeckView.swift:725`: scale the tilt by where the drag started (`:857` already reads it).
+  Full tilt at the top, weaker towards the middle, the other way in the lower half, never below 0.35 either
+  way. Keep the sign until the card settles or flies off.
+- [ ] Same change in `FullscreenViewer.swift`.
+
+### 3.3 Optional API key permissions on login (09c3ea0)
+- [ ] `Session/LoginView.swift:175-184`: list `album.delete`, removing photos from albums, and people
+  management. Make the popup scroll. Update `README.md` too.
+
+### 3.4 Home wording (29d97ef, b45af21)
+- [ ] `Home/HomeView.swift:27`: "Special Collections" → "Smart collections", with plainer names and no
+  descriptions.
+- [ ] "Completed" goes on the line under the album name, and long names wrap onto two lines.
+- [ ] Check that the unsynced badge is amber, not red.
+- [ ] Update `Localizable.xcstrings` (en/fr/es).
+
+### 3.5 Button size slider (6d43076)
+- [ ] `Settings/Settings.swift` / `DeckPreferences.swift`: a new `actionButtonScale` setting (0.85–1.5,
+  default 1). "Reset" also resets it.
+- [ ] `Settings/InteractionsSettingsView.swift`: a "Button size" slider with a sample that follows the drag.
+- [ ] `Swipe/SwipeCard.swift`: scale the buttons, still shrinking them to fit a corner, never below a 40 pt
+  touch target.
+
+### 3.6 Hide the card's buttons until you tap (05cc06f, 00ef792)
+- [ ] A setting in `Settings.swift` / `InteractionsSettingsView.swift`. When it's on, each new card starts
+  with its buttons hidden (`SwipeDeckView.swift:487`, `:561-585` already hide them on a long press).
+- [ ] Slide the corner buttons off to the side, and the pills past the nearest edge, fading as they go
+  instead of only fading. They come back the same way. Also the video and LIVE pills (`DeckVideoPlayer.swift`).
+
+---
+
+## Phase 4: medium features
+
+### 4.1 Album membership in the add-to-album picker (5b9d35f, badbb98)
+- [ ] `Swipe/AddToAlbumSheet.swift`: tick the albums the photo is already in (`getAllAlbums(containing:)`
+  exists in `ImmichClient.swift`). Tapping a ticked one removes the photo (`removeAssetFromAlbum`).
+- [ ] Ignore late replies for an earlier photo. Keep the UI working when a local write fails.
+- [ ] `AlbumDropStrip.swift`: show the same membership.
+
+### 4.2 "Sync all" from Home (ed16291). Needs 1.2 first.
+- [ ] A "Sync all" button under the album list, shown only when something is unsynced. It sends every
+  unsynced decision and favorite of the account, whichever album it was made in.
+- [ ] It first lists what will be sent. On an error the sheet stays open with the error.
+- [ ] If the server refuses the batch because a photo is gone, drop the decisions for missing photos and
+  send the rest again.
+- [ ] Delete the device copies too if "Sync deletion with device" is on.
+- [ ] Reuse `ApplyPlan.swift` / `ApplyChanges.swift`. The new code goes in `HomeModel.swift` / `HomeView.swift`.
+
+### 4.3 Select albums with a long press and delete them (5fc0961)
+- [ ] `ImmichClient.swift`: `deleteAlbum(id:)` (DELETE `/albums/{id}`, needs the `album.delete` permission).
+- [ ] `HomeView.swift` / `HomeSections.swift`: a long press starts selecting, in the list and the grid. Smart
+  collections and other people's albums can't be selected.
+- [ ] "Delete N albums" takes the place of "Sync all". The confirmation names the albums and warns that a
+  shared album disappears for everyone. Only the album is deleted; its photos and unsynced decisions stay.
+- [ ] Albums that fail stay selected. Say so if the key is missing the permission.
+
+### 4.4 Celebration when you finish an album (398d0c9)
+- [ ] Replace or extend `FinishedView` (`SwipeDeckView.swift:1479`) with a new `Swipe/AlbumFinishedView.swift`:
+  a fan of up to 5 kept photos spread over the album, confetti, and counts for deleted, kept and space freed
+  that count up.
+- [ ] Show photos marked for deletion only when nothing was kept, and never show locked photos. Mark the
+  size as estimated while a photo's size is unknown.
+- [ ] Animate only when a swipe or bulk action sorts the last photo. Opening an album that's already sorted
+  shows the end state.
+
+### 4.5 What's new after an update (567fa78)
+- [ ] Save the last version seen. On Home, open a sheet once with the highlights, with the last 10
+  releases' notes to swipe back through.
+- [ ] Reopen it from the version line in `Session/ProfileSheet.swift`.
+- [ ] Write the notes for iOS in en/fr/es (Android's are a starting point).
+
+---
+
+## Phase 5: large feature
+
+### 5.1 People management (b2bc2b9, 0930a41, 8c2fe29, d93bcdb, 87fa5b3)
+- [ ] `Immich/ImmichClient.swift`, `Requests.swift`, `Models.swift`: people and faces calls (list people;
+  an asset's faces; assign, rename, create; remove a face).
+- [ ] A new `People/PeopleSheet.swift` and model: show the faces before the people list loads, draw face
+  boxes over the edited picture, and a labelled pill for drawing a new face.
+- [ ] A People button on the card, off by default (`Settings.swift`, `InteractionsSettingsView.swift`,
+  `SwipeCard.swift`).
+- [ ] Match the app's sheets: a rounded card, the shared header, a capped photo height, tonal notes for
+  hints and errors.
+
+---
+
+## Checked, nothing to port
+- a56a8fc (ordered write queue): iOS writes on the main actor in order.
+- 0c98ef9 (old account's key): `SessionStore.activate()` swaps the account and client together.
+- b1e0feb (Home loads once): `.task(id:)` already does this.
+- 270523e (re-sorting on every swipe): iOS only re-sorts when the pile or the order changes.
+- 06df9e3 (duplicates scope, session reads, logout): already correct. Only local deletion needed fixing (1.1).
+- 9d48c90 (deep links), 5df4c76 (Best Shot), 510f88d (network monitor), 9ec7ba9 (reminder count): iOS doesn't
+  have these.
