@@ -89,6 +89,11 @@ struct ApplyChanges {
                 try await client.editAsset(id: rotation.assetID, rotation: rotation.angle)
                 outcome.rotatedIDs.append(rotation.assetID)
                 outcome.thumbhashBeforeRotation[rotation.assetID] = thumbhash
+            } catch ImmichError.http(404, _) {
+                // Servers older than 2.5.0 have no edits API (a missing photo is a 400 instead). The rotations
+                // stay on this device, as on Android, and aren't a failure: sign-in already said so.
+                AppLog.w("AssetRepo", "Server has no edits API, so \(plan.rotations.count - outcome.rotatedIDs.count) rotations stay on this device")
+                break
             } catch {
                 record(error, for: .rotation, in: &outcome)
                 if error is URLError { break }

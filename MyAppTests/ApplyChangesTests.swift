@@ -56,6 +56,14 @@ struct ApplyPlanTests {
         #expect(plan.rotations == [ApplyPlan.Rotation(assetID: "b", angle: 90)])
     }
 
+    @Test func sendsTheFavouriteButNotTheRotationForPhotosBeingLocked() {
+        let deck = Deck(assets: [asset("a")], decisions: ["a": .lock])
+        let plan = ApplyPlan.make(deck: deck, pending: ["a"], favorites: ["a": true], rotations: ["a": 90])
+        #expect(plan.lock.map(\.id) == ["a"])
+        #expect(plan.favoritesOn == ["a"])
+        #expect(plan.rotations.isEmpty)
+    }
+
     @Test func leavesAlreadyEditedPhotosAloneBecauseRotationReplacesEdits() {
         let deck = Deck(assets: [asset("a", edited: true), asset("b")])
         let plan = ApplyPlan.make(deck: deck, pending: [], favorites: [:], rotations: ["a": 90, "b": 270])
@@ -275,6 +283,29 @@ struct ApplyChangesTests {
         // It can never be sent, so it isn't left waiting to be applied either.
         #expect(model.rotations.isEmpty)
         #expect(try store.pendingEdits(userID: "u") == PendingEdits())
+    }
+
+    @Test func aServerWithoutTheEditsAPIKeepsRotationsLocalWithoutAFailure() async throws {
+        RoutingServer.route(host: host) { method, path, body in
+            switch (method, path) {
+            case ("POST", "/api/search/statistics"): return (200, #"{"total":2}"#)
+            case ("POST", "/api/search/metadata"):
+                return (200, #"{"assets":{"items":[\#(assetJSON("a", date: "2024-02")),\#(assetJSON("b", date: "2024-01"))],"total":2,"nextPage":null,"nextCursor":null}}"#)
+            // Servers older than 2.5.0 have no such route.
+            case ("PUT", _) where path.hasSuffix("/edits"): return (404, #"{"message":"Cannot PUT \#(path)"}"#)
+            default: return (404, "{}")
+            }
+        }
+        let model = makeModel()
+        await model.load()
+        model.rotateCurrent() // a
+        model.move(toAssetID: "b")
+        model.rotateCurrent()
+        await model.apply()
+
+        #expect(writes.filter { $0.path.hasSuffix("/edits") }.count == 1, "the first 404 ends the step")
+        #expect(model.lastOutcome?.hasFailures == false)
+        #expect(model.rotations == ["a": 90, "b": 90], "the photos stay turned on this device")
     }
 
     @Test func decidingAgainAfterApplyIsPendingAgain() async throws {

@@ -45,6 +45,7 @@ nonisolated struct ApplyPlan: Equatable, Sendable {
         var plan = ApplyPlan()
         for asset in deck.assets {
             var isBeingDeleted = false
+            var isBeingLocked = false
             if pending.contains(asset.id), let decision = deck.decision(for: asset.id) {
                 switch decision {
                 case .keep: plan.keep.append(asset)
@@ -52,15 +53,20 @@ nonisolated struct ApplyPlan: Equatable, Sendable {
                     plan.delete.append(asset)
                     isBeingDeleted = true
                 case .archive: plan.archive.append(asset)
-                case .lock: plan.lock.append(asset)
+                case .lock:
+                    plan.lock.append(asset)
+                    isBeingLocked = true
                 }
             }
             // Favouriting or rotating a photo that's about to be trashed would be wasted calls.
             guard !isBeingDeleted else { continue }
 
+            // Favourites are sent before the lock, so a photo being locked still gets its favourite.
             if let favorite = favorites[asset.id] {
                 if favorite { plan.favoritesOn.append(asset.id) } else { plan.favoritesOff.append(asset.id) }
             }
+            // Rotations are sent after it, and Immich refuses to change a locked photo, as on Android.
+            guard !isBeingLocked else { continue }
             if let angle = rotations[asset.id], angle % 360 != 0 {
                 if asset.isEdited {
                     plan.skippedRotationIDs.append(asset.id)

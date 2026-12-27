@@ -82,10 +82,10 @@ Known gaps, both minor:
   batch saves in the background (`@concurrent` or a background `ModelContext`). Show a progress state in
   `SettingsView.swift`.
 
-### 2.5 Small rotation gaps (977ea6c)
-- [ ] `Swipe/ApplyPlan.swift:55-59`: don't send rotations for photos being locked.
-- [ ] `Swipe/ApplyChanges.swift:76-87`: if the server has no edits API (404), keep the rotation local
-  without reporting a failure on every apply.
+### 2.5 Small rotation gaps (977ea6c). Done
+- [x] `Swipe/ApplyPlan.swift`: no rotations for photos being locked. Their favourites are still sent, first.
+- [x] `Swipe/ApplyChanges.swift`: a 404 from the edits endpoint (a server older than 2.5.0) ends the rotation
+  step without a failure. The rotations stay on this device, as on Android.
 
 ---
 
