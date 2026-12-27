@@ -496,22 +496,26 @@ private struct CardIconLabel: View {
 
     @Environment(\.cardButtonSize) private var size
     @Environment(\.cardButtonMerged) private var merged
+    /// The `title3` the symbols are drawn in.
+    @ScaledMetric(relativeTo: .title3) private var glyphSize: CGFloat = 20
 
     var body: some View {
-        // The icon shrinks with the circle.
+        // The icon grows and shrinks with the circle. Symbols get a font of that size, which draws them sharp at
+        // any size; the HD badge and the spinner, with their own sizes, are scaled instead.
         let scale = size / CardButtonLayout.fullMetrics.size
+        let isScaled = isBusy || systemImage == CardGlyph.hd
         Group {
             if isBusy {
                 ProgressView().tint(.white)
             } else {
                 Label { Text(title) } icon: { CardGlyph(name: systemImage) }
                     .labelStyle(.iconOnly)
-                    .font(.title3.weight(.semibold))
+                    .font(.system(size: glyphSize * (isScaled ? 1 : scale), weight: .semibold))
                     // The arrowhead pokes above the arc, so centring the symbol leaves the arc low in the circle.
-                    .offset(y: systemImage == "arrow.clockwise" ? -2 : 0)
+                    .offset(y: systemImage == "arrow.clockwise" ? -2 * scale : 0)
             }
         }
-        .scaleEffect(scale)
+        .scaleEffect(isScaled ? scale : 1)
         .foregroundStyle(.white)
         .frame(width: size, height: size)
         // A blurred material, not Liquid Glass: glass reacts to the card's movement and swelled up while the
@@ -520,6 +524,26 @@ private struct CardIconLabel: View {
         .background(merged ? AnyShapeStyle(.clear) : AnyShapeStyle(.ultraThinMaterial), in: .circle)
         .overlay { if !merged { Circle().strokeBorder(.white.opacity(0.2), lineWidth: 0.5) } }
         .accessibilityLabel(Text(title))
+    }
+}
+
+/// The top of a pretend photo with two of the card's buttons at `size`, for the size setting. A fixed height,
+/// for the largest size, keeps the slider under it still.
+struct CardButtonSample: View {
+    let size: CGFloat
+
+    var body: some View {
+        HStack(alignment: .top) {
+            CardIconLabel(title: "Rotate", systemImage: "arrow.clockwise")
+            Spacer()
+            CardIconLabel(title: "Full Screen", systemImage: "arrow.up.left.and.arrow.down.right")
+        }
+        .environment(\.cardButtonSize, size)
+        .padding(8)
+        .frame(maxWidth: .infinity, minHeight: 88, maxHeight: 88, alignment: .top)
+        .background(LinearGradient(colors: [.indigo, .teal], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .environment(\.colorScheme, .dark)
+        .accessibilityHidden(true)
     }
 }
 
@@ -636,10 +660,11 @@ struct IntentStamp: View {
     /// the badge that shares its corner: a swipe right's top-left, a swipe left's top-right. A swipe down's
     /// and a swipe up's sit in the middle, which a column never reaches.
     nonisolated static func cardInsets(for intent: SwipeIntent, layout: CardButtonLayout?, isVideo: Bool) -> (top: CGFloat, side: CGFloat) {
-        // A corner's buttons are 48 pt circles, 16 pt from the edge; the badge keeps 12 pt from them.
-        let clear: CGFloat = 16 + 48 + 12
         let android: CGFloat = 60
         guard let layout else { return (android, android) }
+        // A corner's buttons are circles of the chosen size (48 pt normally), 16 pt from the edge; the badge keeps
+        // 12 pt from them. A corner too crowded for that size shrinks its buttons, which only leaves more room.
+        let clear: CGFloat = 16 + layout.chosenMetrics.size + 12
         func hasButtons(_ corner: IconPosition) -> Bool { !layout.buttons(in: corner, isVideo: isVideo).isEmpty }
 
         if layout.orientation == .horizontal {

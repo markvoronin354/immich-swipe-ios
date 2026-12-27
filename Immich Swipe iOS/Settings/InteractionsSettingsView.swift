@@ -396,6 +396,7 @@ struct ActionButtonsSettingsView: View {
     @AppStorage(Setting.Key.keepFullResolution) private var keepFullResolution = Setting.Default.keepFullResolution
     @AppStorage(Setting.Key.showInfoButton) private var showInfo = Setting.Default.showInfoButton
     @AppStorage(Setting.Key.infoPosition) private var infoPosition = Setting.Default.infoPosition
+    @AppStorage(Setting.Key.actionButtonSize) private var buttonSize = Setting.Default.actionButtonSize
     @State private var isConfirmingReset = false
 
     private var layout: CardButtonLayout {
@@ -409,7 +410,8 @@ struct ActionButtonsSettingsView: View {
                 .mute: mutePosition, .download: downloadPosition, .share: sharePosition, .fullResolution: fullResolutionPosition,
             ],
             orientation: orientation,
-            style: style
+            style: style,
+            sizePercent: buttonSize
         )
     }
 
@@ -437,6 +439,8 @@ struct ActionButtonsSettingsView: View {
             } footer: {
                 Text("How buttons behave when they share a corner.")
             }
+
+            ButtonSizeSection(percent: $buttonSize)
 
             ButtonSection(title: "Full Screen", systemImage: "arrow.up.left.and.arrow.down.right", show: $showFullscreen, position: $fullscreenPosition)
             ButtonSection(title: "Details", systemImage: CardButton.info.symbol, show: $showInfo, position: $infoPosition)
@@ -512,6 +516,41 @@ struct ActionButtonsSettingsView: View {
         style = Setting.Default.stackStyle
         openMode = Setting.Default.immichOpenMode
         keepFullResolution = Setting.Default.keepFullResolution
+        buttonSize = Setting.Default.actionButtonSize
+    }
+}
+
+/// A slider for the size of the card's buttons, under a sample of them at that size (Android's `ButtonSizeCard`).
+private struct ButtonSizeSection: View {
+    @Binding var percent: Int
+
+    var body: some View {
+        let shown = ActionButtonSize.clamped(percent)
+        Section {
+            CardButtonSample(size: CardButtonLayout(show: [:], position: [:], orientation: .vertical, sizePercent: shown).chosenMetrics.size)
+                .listRowInsets(EdgeInsets())
+            Slider(
+                value: Binding(get: { Double(shown) }, set: { percent = Int($0.rounded()) }),
+                in: Double(ActionButtonSize.range.lowerBound)...Double(ActionButtonSize.range.upperBound),
+                step: Double(ActionButtonSize.step)
+            ) {
+                Text("Button Size")
+            } minimumValueLabel: {
+                Image(systemName: "circle.fill").imageScale(.small).foregroundStyle(.secondary).accessibilityHidden(true)
+            } maximumValueLabel: {
+                Image(systemName: "circle.fill").imageScale(.large).foregroundStyle(.secondary).accessibilityHidden(true)
+            }
+            .accessibilityValue(Text((Double(shown) / 100).formatted(.percent)))
+        } header: {
+            HStack {
+                Text("Button Size")
+                Spacer()
+                Text((Double(shown) / 100).formatted(.percent))
+                    .monospacedDigit()
+            }
+        } footer: {
+            Text("Buttons that don't fit a corner at this size still shrink until they do.")
+        }
     }
 }
 

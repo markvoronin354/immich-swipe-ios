@@ -181,6 +181,7 @@ nonisolated enum Setting {
         static let showDownloadButton = "show_download_icon"
         static let showShareButton = "show_share_icon"
         static let showFullResolutionButton = "show_full_size_icon"
+        static let actionButtonSize = "action_button_size"
         static let mutePosition = "mute_icon_pos"
         static let downloadPosition = "download_icon_pos"
         static let sharePosition = "share_icon_pos"
@@ -238,6 +239,7 @@ nonisolated enum Setting {
         static let showDownloadButton = true
         static let showShareButton = false
         static let showFullResolutionButton = true
+        static let actionButtonSize = ActionButtonSize.normal
         static let mutePosition = IconPosition.bottomRight
         static let downloadPosition = IconPosition.bottomLeft
         static let sharePosition = IconPosition.bottomRight
@@ -341,6 +343,16 @@ nonisolated enum CardButton: CaseIterable, Hashable, Sendable {
     case fullscreen, info, rotate, immich, mute, download, share, fullResolution
 }
 
+/// The size of the card's buttons, in percent of their normal size (Android's `ActionButtonSize`).
+nonisolated enum ActionButtonSize {
+    static let normal = 100
+    static let step = 5
+    /// The smallest still leaves a 40 pt touch target.
+    static let range = 85...150
+
+    static func clamped(_ percent: Int) -> Int { min(max(percent, range.lowerBound), range.upperBound) }
+}
+
 /// Which buttons go in which corner, in order. Pure, so it's easy to test and the same rules apply
 /// to the card and to the settings preview.
 nonisolated struct CardButtonLayout: Equatable, Sendable {
@@ -348,6 +360,8 @@ nonisolated struct CardButtonLayout: Equatable, Sendable {
     var position: [CardButton: IconPosition]
     var orientation: ButtonStackOrientation
     var style: ButtonStackStyle = Setting.Default.stackStyle
+    /// The buttons' size in percent of the normal one, as chosen in the settings (`ActionButtonSize`).
+    var sizePercent = Setting.Default.actionButtonSize
 
     static let `default` = CardButtonLayout(
         show: [
@@ -397,15 +411,21 @@ nonisolated struct CardButtonLayout: Equatable, Sendable {
     }
 
     static let fullMetrics = Metrics(size: 48, spacing: 12)
+
+    /// The buttons at the chosen size, with the normal gap between them.
+    var chosenMetrics: Metrics {
+        Metrics(size: Self.fullMetrics.size * CGFloat(ActionButtonSize.clamped(sizePercent)) / 100, spacing: Self.fullMetrics.spacing)
+    }
     /// Android's 8 dp gap, and a size that stays easy to tap.
     static let tightestMetrics = Metrics(size: 36, spacing: 8)
 
     /// Shrinks the buttons so every edge's stacks fit in `available`, the card's size inside its padding. Not
-    /// on Android, where too many buttons in a row run off the card. First the gap closes from 12 pt to 8 pt,
+    /// on Android, where too many buttons in a row run off the card. They start at the chosen size (`chosenMetrics`).
+    /// First the gap closes from 12 pt to 8 pt,
     /// then every button shrinks alike, never below 36 pt. Two corners along one edge keep one gap between
     /// them, as between buttons. Connected buttons touch, so only the gap between two corners is left.
     func metrics(fitting available: CGSize, isVideo: Bool = false) -> Metrics {
-        let full = Self.fullMetrics, tightest = Self.tightestMetrics
+        let full = chosenMetrics, tightest = Self.tightestMetrics
         guard available.width > 0, available.height > 0 else { return full }
         let edges: [(IconPosition, IconPosition, isRow: Bool)] = [
             (.topLeft, .topRight, true), (.bottomLeft, .bottomRight, true),

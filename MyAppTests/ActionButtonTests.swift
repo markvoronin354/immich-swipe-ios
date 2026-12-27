@@ -260,6 +260,15 @@ struct IntentStampPlacementTests {
         #expect(insets.top == 76 && insets.side == 60)
     }
 
+    @Test func largerButtonsPushTheBadgeFurther() {
+        var column = layout(.topRight, .vertical)
+        column.sizePercent = 150
+        #expect(IntentStamp.cardInsets(for: SwipeIntent(action: .delete, edge: .leading), layout: column, isVideo: false).side == 100)
+        var row = layout(.topLeft, .horizontal)
+        row.sizePercent = 150
+        #expect(IntentStamp.cardInsets(for: SwipeIntent(action: .keep, edge: .trailing), layout: row, isVideo: false).top == 100)
+    }
+
     @Test func rowInTheOtherTopCornerStillPushesTheBadgeDown() {
         // A long top-right row reaches across to where Keep sits.
         let insets = IntentStamp.cardInsets(for: SwipeIntent(action: .keep, edge: .trailing), layout: layout(.topRight, .horizontal), isVideo: false)

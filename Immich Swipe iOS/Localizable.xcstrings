@@ -1868,6 +1868,22 @@
         }
       }
     },
+    "Button Size" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño de los botones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille des boutons"
+          }
+        }
+      }
+    },
     "Button Stacking" : {
       "localizations" : {
         "es" : {
@@ -1880,6 +1896,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Empilement des boutons"
+          }
+        }
+      }
+    },
+    "Buttons that don't fit a corner at this size still shrink until they do." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los botones que no caben en una esquina con este tamaño se siguen reduciendo hasta que caben."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les boutons qui ne tiennent pas dans un coin à cette taille rétrécissent toujours jusqu’à y tenir."
           }
         }
       }

@@ -112,6 +112,31 @@ struct CardButtonLayoutTests {
         #expect(metrics.spacing == 8 && abs(metrics.size - 297.0 / 7) < 0.01)
     }
 
+    @Test func theChosenSizeIsKeptWhileTheButtonsFit() {
+        var layout = CardButtonLayout.default
+        layout.sizePercent = 150
+        #expect(layout.metrics(fitting: CGSize(width: 345, height: 500)) == .init(size: 72, spacing: 12))
+        layout.sizePercent = 85
+        #expect(abs(layout.metrics(fitting: CGSize(width: 345, height: 500)).size - 40.8) < 0.001)
+    }
+
+    @Test func largerButtonsStillShrinkToFitACorner() {
+        // Four separate buttons at 150% need 4 × 72 + 3 × 12 = 324 pt; 280 pt closes the gaps to 8 pt and
+        // leaves (280 - 24) / 4 for each button.
+        var layout = row(of: 4)
+        layout.sizePercent = 150
+        let metrics = layout.metrics(fitting: CGSize(width: 280, height: 500))
+        #expect(metrics.spacing == 8 && metrics.size == 64)
+    }
+
+    @Test func aSavedSizeOutsideTheRangeIsClamped() {
+        var layout = CardButtonLayout.default
+        layout.sizePercent = 400
+        #expect(layout.chosenMetrics.size == 72)
+        layout.sizePercent = 10
+        #expect(abs(layout.chosenMetrics.size - 40.8) < 0.001)
+    }
+
     @Test func buttonsNeverShrinkBelowTheTightestSize() {
         #expect(row(of: 7).metrics(fitting: CGSize(width: 200, height: 500)) == CardButtonLayout.tightestMetrics)
     }

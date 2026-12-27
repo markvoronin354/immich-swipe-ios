@@ -130,12 +130,14 @@ Known gaps, both minor:
 - [ ] Check that the unsynced badge is amber, not red.
 - [ ] Update `Localizable.xcstrings` (en/fr/es).
 
-### 3.5 Button size slider (6d43076)
-- [ ] `Settings/Settings.swift` / `DeckPreferences.swift`: a new `actionButtonScale` setting (0.85–1.5,
-  default 1). "Reset" also resets it.
-- [ ] `Settings/InteractionsSettingsView.swift`: a "Button size" slider with a sample that follows the drag.
-- [ ] `Swipe/SwipeCard.swift`: scale the buttons, still shrinking them to fit a corner, never below a 40 pt
-  touch target.
+### 3.5 Button size slider (6d43076). Done
+- [x] `Settings/Settings.swift`: `ActionButtonSize` (85–150%, step 5, default 100), stored under Android's
+  `action_button_size` key and carried by `CardButtonLayout.sizePercent`. "Reset to defaults" resets it.
+- [x] `Settings/InteractionsSettingsView.swift`: a "Button Size" section with a sample of two real card
+  buttons (`CardButtonSample`) above a slider that follows the drag. es/fr strings added.
+- [x] `metrics(fitting:)` starts from the chosen size and still shrinks a crowded corner, down to iOS's
+  existing 36 pt floor (85% is 40.8 pt). The swipe badge keeps clear of the bigger buttons.
+- [x] Symbols are drawn with a font of the button's size instead of being stretched, so they stay sharp.
 
 ### 3.6 Hide the card's buttons until you tap (05cc06f, 00ef792)
 - [ ] A setting in `Settings.swift` / `InteractionsSettingsView.swift`. When it's on, each new card starts
