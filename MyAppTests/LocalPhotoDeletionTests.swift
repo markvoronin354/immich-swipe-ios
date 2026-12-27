@@ -9,17 +9,17 @@ struct LocalPhotoDeletionTests {
         #expect(LocalPhotoDeletion.cleanName(#"C:\Photos\IMG_0001.HEIC"#) == "IMG_0001.HEIC")
     }
 
-    @Test func allowsSizesWithin1MBAsOnAndroid() {
+    @Test func onlyTheExactSizeMatches() {
         let size: Int64 = 3_000_000
         #expect(LocalPhotoDeletion.sizeMatches(immich: size, local: size))
-        #expect(LocalPhotoDeletion.sizeMatches(immich: size, local: size + 1024 * 1024 - 1))
-        #expect(!LocalPhotoDeletion.sizeMatches(immich: size, local: size + 1024 * 1024))
-        #expect(!LocalPhotoDeletion.sizeMatches(immich: size, local: size - 1024 * 1024))
+        #expect(!LocalPhotoDeletion.sizeMatches(immich: size, local: size + 1))
+        #expect(!LocalPhotoDeletion.sizeMatches(immich: size, local: size - 1))
     }
 
-    @Test func anUnknownImmichSizeMatchesButAnUnknownLocalOneDoesNot() {
-        #expect(LocalPhotoDeletion.sizeMatches(immich: nil, local: 5))
-        #expect(LocalPhotoDeletion.sizeMatches(immich: 0, local: nil))
+    @Test func anUnknownSizeNeverMatches() {
+        #expect(!LocalPhotoDeletion.sizeMatches(immich: nil, local: 5))
+        #expect(!LocalPhotoDeletion.sizeMatches(immich: 0, local: 0))
+        #expect(!LocalPhotoDeletion.sizeMatches(immich: 0, local: nil))
         #expect(!LocalPhotoDeletion.sizeMatches(immich: 3_000_000, local: nil))
     }
 }
