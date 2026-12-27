@@ -117,9 +117,11 @@ Known gaps, both minor:
 - [x] The viewer gets the grab point through `ViewerDrag.changed(_, grabY:)`, measured against the screen's
   height as on Android. The tutorial's demo leans as before.
 
-### 3.3 Optional API key permissions on login (09c3ea0)
-- [ ] `Session/LoginView.swift:175-184`: list `album.delete`, removing photos from albums, and people
-  management. Make the popup scroll. Update `README.md` too.
+### 3.3 Optional API key permissions on login (09c3ea0). Moved
+- Android's list names the permissions for deleting albums, removing photos from albums and managing people.
+  iOS has none of those features yet, so listing them now would ask for access nothing uses. Each one now
+  adds its own line, in `Session/LoginView.swift:175-184` and `README.md`, with 4.1, 4.3 and 5.1. The alert
+  already scrolls when its text is long.
 
 ### 3.4 Home wording (29d97ef, b45af21)
 - [ ] `Home/HomeView.swift:27`: "Special Collections" → "Smart collections", with plainer names and no
@@ -150,6 +152,8 @@ Known gaps, both minor:
   exists in `ImmichClient.swift`). Tapping a ticked one removes the photo (`removeAssetFromAlbum`).
 - [ ] Ignore late replies for an earlier photo. Keep the UI working when a local write fails.
 - [ ] `AlbumDropStrip.swift`: show the same membership.
+- [ ] Add `albumAsset.delete` (to remove photos from albums) to the optional permissions on login and in the
+  README (from 3.3).
 
 ### 4.2 "Sync all" from Home (ed16291). Needs 1.2 first.
 - [ ] A "Sync all" button under the album list, shown only when something is unsynced. It sends every
@@ -167,6 +171,7 @@ Known gaps, both minor:
 - [ ] "Delete N albums" takes the place of "Sync all". The confirmation names the albums and warns that a
   shared album disappears for everyone. Only the album is deleted; its photos and unsynced decisions stay.
 - [ ] Albums that fail stay selected. Say so if the key is missing the permission.
+- [ ] Add `album.delete` (to delete albums) to the optional permissions on login and in the README (from 3.3).
 
 ### 4.4 Celebration when you finish an album (398d0c9)
 - [ ] Replace or extend `FinishedView` (`SwipeDeckView.swift:1479`) with a new `Swipe/AlbumFinishedView.swift`:
@@ -196,6 +201,8 @@ Known gaps, both minor:
   `SwipeCard.swift`).
 - [ ] Match the app's sheets: a rounded card, the shared header, a capped photo height, tonal notes for
   hints and errors.
+- [ ] Add Face (All), `person.read`, `person.create` and `person.update` (to manage people) to the optional
+  permissions on login and in the README (from 3.3).
 
 ---
 
