@@ -14,35 +14,44 @@ Tick each box when its change is merged.
 
 ## Phase 1: data safety (do first)
 
-### 1.1 Exact size match for "Sync deletion with device" (06df9e3)
-- [ ] `Swipe/LocalPhotoDeletion.swift`: drop the 1 MB `sizeTolerance`. `sizeMatches` only returns true when
-  both sizes are known and equal. An unknown Immich size no longer matches.
-- [ ] Update the comments that say "as on Android" so they describe the new rule.
-- [ ] Tests in `MyAppTests/LocalPhotoDeletionTests.swift`: equal sizes match; sizes 1 byte apart don't; an
-  unknown Immich size or an unknown local size doesn't match.
+### 1.1 Exact size match for "Sync deletion with device" (06df9e3). Done
+- [x] `Swipe/LocalPhotoDeletion.swift`: dropped the 1 MB `sizeTolerance`. `sizeMatches` only returns true when
+  both sizes are known and equal, and assets of unknown size aren't looked for at all.
+- [x] Comments updated.
+- [x] Tests in `MyAppTests/LocalPhotoDeletionTests.swift`.
 
-**Why:** today a different photo with the same name, up to 1 MB bigger or smaller, can be deleted from the
-device. If Immich doesn't know a photo's size, any local file with that name matches.
+**Why:** a different photo with the same name, up to 1 MB bigger or smaller, could be deleted from the device.
+If Immich didn't know a photo's size, any local file with that name matched.
 
-### 1.2 Keep pending favorites (and rotations) across restarts (5f985a1)
-- [ ] `Swipe/DeckModel.swift:634`: `favoriteOverrides` (and the pending rotations next to it) only live in
-  memory. Save them in `Swipe/DecisionStore.swift` (SwiftData), per account and asset, next to the decisions.
-- [ ] Load them when a deck opens. Clear them once they're applied, or when their photo is deleted.
-- [ ] Count them as unapplied changes, so the album shows "to apply" and the review sheet lists them.
-- [ ] Send favorites before locking photos, as Android does.
-- [ ] Check that the backup export/import (`BackupExport.swift`, `AndroidBackup.swift`) either includes them
-  or ignores them on purpose.
-- [ ] Tests: a favorite survives reopening the store; an applied favorite is cleared; a favorite on a
-  deleted photo is dropped.
+### 1.2 Keep pending favorites and rotations across restarts (5f985a1). Done
+- [x] New SwiftData model `PendingEditRecord` in `Swipe/DecisionStore.swift`: one row per account and asset,
+  with `favorite: Bool?`, `rotation: Int?` and the album it was made in. It's added to the schema, which
+  SwiftData migrates on its own. Android keeps favourites only (`pending_favorites`); iOS keeps rotations too.
+- [x] `DeckModel` loads them when a deck opens and saves every change straight away (`setFavoriteOverride`,
+  `setRotation`). They're cleared once applied, and for photos deleted, locked or gone from the server.
+  "Remove data" clears them too.
+- [x] A saved favourite the server already has is dropped. This is only checked against photos fresh from
+  the server, never the saved listing.
+- [x] Home's "N to apply" counts them, except for photos that already have a decision waiting.
+- [x] Favourites are sent first, before delete, archive and lock (`ApplyChanges.swift`).
+- [x] After an apply, only what was actually sent is cleared, so a change made while it ran is kept. A
+  rotation on a photo Immich already has edits for is cleared, since it can never be sent.
+- [x] Backup export/import: left out on purpose. The format is Android's, and Android doesn't export them either.
+- [x] Tests in `DecisionStoreTests`, `DeckModelTests` and `ApplyChangesTests`.
 
-**Why:** a Favorite swipe saves a plain "keep" decision and holds the favorite only in memory. Leaving the
-deck or quitting the app loses the favorite, and the "keep" is later applied without it.
+Known gaps, both minor:
+- A saved edit on a photo that never shows up in any listing again (deleted elsewhere before the deck reopened,
+  with no saved listing) isn't checked, so it can keep the album at "1 to apply". This is the same as
+  for decisions today.
+- An edit counts under the album it was made in, so taking the photo out of that album leaves the count
+  there. Item 2.1/2.3 can count by asset instead.
 
-### 1.3 Block review-list undo while applying (part of acab81b)
-- [ ] `Swipe/DeckReviewSheet.swift:41`: disable the "Undo" swipe action while an apply runs.
-  `.deleteDisabled` doesn't cover custom swipe actions.
-- [ ] Optional: in `ApplyChanges.swift:101` / `DecisionStore.swift:223`, have `markSynced` skip decisions
-  that changed after the plan was made.
+### 1.3 Block review-list undo while applying (part of acab81b). Done
+- [x] `Swipe/DeckReviewSheet.swift`: the "Undo" swipe action is disabled while applying.
+- [x] `DeckModel.removeDecision` refuses while applying, which also covers the delete grid and the viewer.
+- [x] Test: `ApplyChangesTests.aDecisionCantBeRemovedWhileApplying`.
+- [ ] Optional, not done: `markSynced` doesn't check that a decision is unchanged. The UI now blocks every way
+  to change one mid-apply.
 
 ---
 
