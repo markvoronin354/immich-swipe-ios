@@ -222,7 +222,7 @@ nonisolated struct ApiKeyInfo: Decodable, Sendable {
 nonisolated enum ApiKeyPermissions {
     static let required = [
         "asset.read", "asset.statistics", "asset.download", "asset.update", "asset.edit.create", "asset.delete",
-        "asset.view", "album.read", "album.update", "albumAsset.create", "duplicate.read", "user.read",
+        "asset.view", "album.read", "albumAsset.create", "duplicate.read", "user.read",
         "userProfileImage.read", "album.create",
     ]
 

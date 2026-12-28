@@ -155,7 +155,7 @@ nonisolated struct ImmichClient: Sendable {
     }
 
     /// How many photos `userID` owns, in an album or (without one) in their own library, by summing the timeline's
-    /// month buckets. Without `visibility`, archived photos count too. Needs `timeline.read`.
+    /// month buckets. Without `visibility`, archived photos count too. Needs `asset.read`.
     func ownedAssetCount(albumID: String? = nil, userID: String? = nil, visibility: AssetVisibility? = nil) async throws -> Int {
         var query: [URLQueryItem] = []
         if let albumID { query.append(URLQueryItem(name: "albumId", value: albumID)) }

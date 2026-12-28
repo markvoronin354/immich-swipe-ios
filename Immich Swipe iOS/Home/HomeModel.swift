@@ -152,7 +152,7 @@ final class HomeModel {
     }
 
     /// The user's own photos in their library (Android's `getTotalAssetCount`). Falls back to every searchable
-    /// photo, which includes partners' shared ones, if the server can't say (a key without `timeline.read`).
+    /// photo, which includes partners' shared ones, if the server can't say.
     private nonisolated static func ownCount(includeArchived: Bool, client: ImmichClient) async throws -> Int {
         do {
             return try await client.ownedAssetCount(visibility: includeArchived ? nil : .timeline)

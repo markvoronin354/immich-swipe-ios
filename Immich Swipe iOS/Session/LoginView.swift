@@ -175,7 +175,6 @@ struct LoginView: View {
             4. Under Permissions, select:
             • Asset (All)
             • album.read
-            • album.update
             • albumAsset.create
             • duplicate.read
             • user.read

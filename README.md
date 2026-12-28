@@ -64,7 +64,6 @@ Following the principle of least privilege, give the API key only these permissi
 - `asset.view`
 - `album.create`
 - `album.read`
-- `album.update`
 - `albumAsset.create`
 - `duplicate.read`
 - `user.read`
