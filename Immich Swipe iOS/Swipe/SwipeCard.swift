@@ -1026,27 +1026,39 @@ private struct StarRatingRow: View {
             Text("Rating")
                 .foregroundStyle(.secondary)
             Spacer(minLength: 12)
+            // The stars are written out rather than made in a ForEach. The panel's ViewThatFits can have SwiftUI run
+            // a ForEach's closure on its render thread, and the closure is main-actor isolated, so that crashes.
             if let onRate {
                 HStack(spacing: 0) {
-                    ForEach(1...5, id: \.self) { star in
-                        // A tap gesture rather than a Button, which holds on to the touch, so a drag starting
-                        // here still moves the panel.
-                        starImage(star)
-                            .onTapGesture { onRate(star) }
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityLabel(Text("\(star) of 5 stars"))
-                            .accessibilityAction { onRate(star) }
-                    }
+                    starButton(1, onRate: onRate)
+                    starButton(2, onRate: onRate)
+                    starButton(3, onRate: onRate)
+                    starButton(4, onRate: onRate)
+                    starButton(5, onRate: onRate)
                 }
             } else {
                 HStack(spacing: 0) {
-                    ForEach(1...5, id: \.self) { starImage($0) }
+                    starImage(1)
+                    starImage(2)
+                    starImage(3)
+                    starImage(4)
+                    starImage(5)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("\(stars) of 5 stars"))
             }
         }
         .font(.subheadline)
+    }
+
+    /// A tap gesture rather than a Button, which holds on to the touch, so a drag starting here still moves
+    /// the panel.
+    private func starButton(_ star: Int, onRate: @escaping (Int) -> Void) -> some View {
+        starImage(star)
+            .onTapGesture { onRate(star) }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(Text("\(star) of 5 stars"))
+            .accessibilityAction { onRate(star) }
     }
 
     /// The icons are small, so each target is wider, and as tall as the row.

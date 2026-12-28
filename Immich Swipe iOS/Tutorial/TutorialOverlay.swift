@@ -343,7 +343,9 @@ private struct StepDots: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            ForEach(0..<count, id: \.self) { dot in
+            // `@Sendable` keeps the closure off the main actor: the card's ViewThatFits can have SwiftUI run it on
+            // its render thread, and a main-actor closure crashes there.
+            ForEach(0..<count, id: \.self) { @Sendable [index] dot in
                 Capsule()
                     .fill(dot == index ? Color.accentColor : Color.secondary.opacity(0.35))
                     .frame(width: dot == index ? 18 : 6, height: 6)
