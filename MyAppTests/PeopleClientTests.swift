@@ -81,8 +81,16 @@ struct PeopleClientTests {
 
         try await client.renamePerson(id: "p1", name: " Anna ")
         let request = try #require(requests.single)
-        #expect(request.method == "PUT" && request.path == "/api/people/p1")
+        #expect(request.method == "PATCH" && request.path == "/api/people/p1")
         #expect(request.body["name"] as? String == "Anna")
+    }
+
+    @Test func renamingFallsBackToPutOnAServerBeforeImmich4() async throws {
+        RoutingServer.route(host: host) { method, _, _ in method == "PUT" ? (200, #"{"id":"p1","name":"Anna"}"#) : (404, "{}") }
+
+        try await client.renamePerson(id: "p1", name: "Anna")
+        #expect(requests.map(\.method) == ["PATCH", "PUT"])
+        #expect(requests.allSatisfy { $0.path == "/api/people/p1" && $0.body["name"] as? String == "Anna" })
     }
 
     /// The server reads the URL's id as the person and the body's id as the face, the opposite of what the path suggests.

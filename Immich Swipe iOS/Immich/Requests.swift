@@ -189,7 +189,7 @@ nonisolated struct RotateEditRequest: Encodable, Sendable {
     }
 }
 
-/// Body for `POST /people` and `PUT /people/{id}`.
+/// Body for `POST /people` and `PATCH /people/{id}` (`PUT` before Immich 4).
 nonisolated struct PersonRequest: Encodable, Sendable {
     var name: String
 }

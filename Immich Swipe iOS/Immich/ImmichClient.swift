@@ -272,7 +272,7 @@ nonisolated struct ImmichClient: Sendable {
     /// Renames a person to the trimmed name. Needs `person.update`.
     func renamePerson(id: String, name: String) async throws {
         try await logFailure("PeopleRepository", "Error renaming person \(id)") {
-            try await sendWithoutResponse(.put, "people/\(id)", body: PersonRequest(name: name.trimmingCharacters(in: .whitespacesAndNewlines)))
+            try await sendUpdate("people/\(id)", body: PersonRequest(name: name.trimmingCharacters(in: .whitespacesAndNewlines)))
         }
     }
 
@@ -392,7 +392,7 @@ nonisolated struct ImmichClient: Sendable {
         case get = "GET", post = "POST", put = "PUT", patch = "PATCH", delete = "DELETE"
     }
 
-    /// Updates an asset or assets. Immich 4 takes these as PATCH and dropped the PUT it had before; older
+    /// Updates assets or a person. Immich 4 takes these as PATCH and dropped the PUT it had before; older
     /// servers only know PUT. So PATCH goes first, and PUT follows only if the server has no such route.
     private func sendUpdate(_ path: String, body: any Encodable & Sendable) async throws {
         do {
