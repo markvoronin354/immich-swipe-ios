@@ -58,19 +58,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ (%2$lld)"
+            "value" : "%1$@ (%2$@)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "%1$@ (%2$lld)"
+            "value" : "%1$@ (%2$@)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "%1$@ (%2$lld)"
+            "value" : "%1$@ (%2$@)"
           }
         }
       }
@@ -166,19 +166,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld left, %2$lld delete, %3$lld keep"
+            "value" : "%1$@ left, %2$@ delete, %3$@ keep"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Restantes: %1$lld, para eliminar: %2$lld, para conservar: %3$lld"
+            "value" : "Restantes: %1$@, para eliminar: %2$@, para conservar: %3$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Restants : %1$lld, à supprimer : %2$lld, à conserver : %3$lld"
+            "value" : "Restants : %1$@, à supprimer : %2$@, à conserver : %3$@"
           }
         }
       }
@@ -188,19 +188,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld left, %2$lld deleted, %3$lld kept"
+            "value" : "%1$@ left, %2$@ deleted, %3$@ kept"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Restantes: %1$lld, eliminados: %2$lld, conservados: %3$lld"
+            "value" : "Restantes: %1$@, eliminados: %2$@, conservados: %3$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Restants : %1$lld, supprimés : %2$lld, conservés : %3$lld"
+            "value" : "Restants : %1$@, supprimés : %2$@, conservés : %3$@"
           }
         }
       }
@@ -248,19 +248,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld of %2$lld sorted"
+            "value" : "%1$@ of %2$@ sorted"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "%1$lld de %2$lld ordenadas"
+            "value" : "%1$@ de %2$@ ordenadas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "%1$lld sur %2$lld triées"
+            "value" : "%1$@ sur %2$@ triées"
           }
         }
       }
@@ -2806,7 +2806,20 @@
       }
     },
     "Continue" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer"
+          }
+        }
+      }
     },
     "Copy All" : {
       "localizations" : {
@@ -4434,19 +4447,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Group %1$lld of %2$lld"
+            "value" : "Group %1$@ of %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Grupo %1$lld de %2$lld"
+            "value" : "Grupo %1$@ de %2$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Groupe %1$lld sur %2$lld"
+            "value" : "Groupe %1$@ sur %2$@"
           }
         }
       }
@@ -5154,19 +5167,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Loading album metadata… %1$lld / %2$lld"
+            "value" : "Loading album metadata… %1$@ / %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Cargando metadatos del álbum… %1$lld / %2$lld"
+            "value" : "Cargando metadatos del álbum… %1$@ / %2$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Chargement des métadonnées de l’album… %1$lld / %2$lld"
+            "value" : "Chargement des métadonnées de l’album… %1$@ / %2$@"
           }
         }
       }
