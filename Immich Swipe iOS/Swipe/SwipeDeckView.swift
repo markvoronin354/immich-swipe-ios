@@ -1519,6 +1519,8 @@ private struct SortSheet: View {
                 }
             }
         }
+        // Without this the list has its own grey on iOS 26, with a hard edge under the picker.
+        .scrollContentBackground(.hidden)
     }
 }
 
