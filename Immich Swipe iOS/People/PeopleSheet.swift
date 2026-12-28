@@ -514,6 +514,10 @@ private struct SelectedFacePanel: View {
                     .focused($isEditingName)
                     .submitLabel(.done)
                     .onSubmit(save)
+                    .onChange(of: isEditingName) {
+                        // Left blank, nothing is saved, so the name the person still has comes back.
+                        if !isEditingName, !canSave { name = face.person?.name ?? "" }
+                    }
                     if canSave {
                         Button("Save", systemImage: "checkmark.circle.fill", action: save)
                             .labelStyle(.iconOnly)
