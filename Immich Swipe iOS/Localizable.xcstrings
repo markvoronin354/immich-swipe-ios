@@ -302,6 +302,59 @@
         }
       }
     },
+    "%lld kept" : {
+      "comment" : "VoiceOver's summary of the finished screen: the number of photos kept, archived or locked.",
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conservadas"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conservada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conservadas"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld gardées"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld gardée"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld gardées"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld left" : {
       "localizations" : {
         "en" : {
@@ -998,6 +1051,22 @@
         }
       }
     },
+    "About %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unos %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environ %@"
+          }
+        }
+      }
+    },
     "Access denied. Your API key is missing these permissions: %@." : {
       "localizations" : {
         "es" : {
@@ -1374,22 +1443,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Toutes les photos"
-          }
-        }
-      }
-    },
-    "All sorted" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Todo ordenado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Tout est trié"
           }
         }
       }
@@ -2366,6 +2419,22 @@
         }
       }
     },
+    "Congratulations! Album sorted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Enhorabuena! Álbum ordenado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Félicitations ! Album trié."
+          }
+        }
+      }
+    },
     "Connect Anyway" : {
       "localizations" : {
         "es" : {
@@ -3170,22 +3239,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Supprimer une photo ici la retire uniquement de votre serveur Immich. La copie sur cet appareil est conservée, l’application Immich risque donc de la sauvegarder à nouveau.\n\nPour éviter cela, supprimez-la également dans Photos."
-          }
-        }
-      }
-    },
-    "Deleting frees %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La eliminación libera %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "La suppression libère %@"
           }
         }
       }
@@ -4446,24 +4499,43 @@
         }
       }
     },
-    "Kept %@ · Deleted %@" : {
+    "kept" : {
+      "comment" : "Under the number of photos kept on the finished screen, when it's 1.",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Kept %1$lld · Deleted %2$lld"
-          }
-        },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Conservados: %1$lld · Eliminados: %2$lld"
+            "state" : "translated",
+            "value" : "conservada"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Gardées : %1$lld · Supprimées : %2$lld"
+            "state" : "translated",
+            "value" : "gardée"
+          }
+        }
+      }
+    },
+    "kept_many" : {
+      "comment" : "Under the number of photos kept on the finished screen, when it isn't 1.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "kept"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conservadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gardées"
           }
         }
       }
@@ -7778,6 +7850,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "C’est l’heure de trier !"
+          }
+        }
+      }
+    },
+    "to delete" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "por eliminar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "à supprimer"
+          }
+        }
+      }
+    },
+    "to free up" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "por liberar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "à libérer"
           }
         }
       }

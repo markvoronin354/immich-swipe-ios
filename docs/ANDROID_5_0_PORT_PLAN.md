@@ -214,14 +214,28 @@ Known gaps, both minor:
 - [x] `album.delete` (to delete albums) is under "Optional:" on login and in the README. es/fr strings added.
   Tests in `MyAppTests/AlbumDeletionTests.swift`.
 
-### 4.4 Celebration when you finish an album (398d0c9)
-- [ ] Replace or extend `FinishedView` (`SwipeDeckView.swift:1479`) with a new `Swipe/AlbumFinishedView.swift`:
-  a fan of up to 5 kept photos spread over the album, confetti, and counts for deleted, kept and space freed
-  that count up.
-- [ ] Show photos marked for deletion only when nothing was kept, and never show locked photos. Mark the
-  size as estimated while a photo's size is unknown.
-- [ ] Animate only when a swipe or bulk action sorts the last photo. Opening an album that's already sorted
-  shows the end state.
+### 4.4 Celebration when you finish an album (398d0c9, 2fb99b0). Done
+- [x] `Swipe/AlbumFinishedView.swift` replaces `FinishedView`: a fan of up to 5 kept photos spread over the album
+  under the title (on a glass pane, so it reads over any photo), confetti (`Swipe/ConfettiBurst.swift`, a Canvas
+  in a TimelineView that is removed after 1.6 s), and counts for deleted, kept and space freed that count up.
+  The pending changes line and "Review Decisions" stay. With no photo to show, a party popper takes the fan's place.
+- [x] Photos marked for deletion show only when nothing was kept, and locked photos never do. The size reads
+  "~ 12 MB" while a photo to delete has no known size (`Deck.isDeletedSizeEstimated`), on the review sheet's
+  delete tile too; it's hidden on both when none has a known size, rather than "~ Zero KB". Android also counts unsorted photos of unknown size,
+  which a finished deck doesn't have.
+- [x] `DeckModel.hasJustFinished` is set only by the decision that sorts the last undecided photo once the listing
+  is complete (not while pages are still loading), and cleared once the screen has started, by undo and by "Reset
+  album". Opening a sorted album, or deciding a sorted photo again, shows the end state. iOS has no bulk mode yet,
+  so only swipes, buttons and drops trigger it.
+- [x] It waits while a sheet or the full-screen viewer covers the deck (Keep in the album sheet, a swipe in the
+  viewer), then starts once the cover has slid away. It plays once: leaving and coming back shows the end state.
+- [x] Reduce Motion: no confetti, fan or counting, just the end state. VoiceOver reads the counts as one summary
+  with the final numbers, and the photos are hidden from it. At accessibility text sizes the counts stack.
+- [x] French and Spanish "kept" agree with the number. A String Catalog plural must contain its number, so the
+  label has two strings, picked by `count == 1` (Xcode's build fails on a plural variant without the number:
+  "Plural variation requires referencing the number in the string"); French 0 therefore reads "gardées" (Android: "gardée").
+- [x] es/fr strings added; the unused "All sorted", "Deleting frees" and "Kept · Deleted" entries are gone.
+  Tests in `AlbumFinishedTests` and `DeckModelTests`.
 
 ### 4.5 What's new after an update (567fa78)
 - [ ] Save the last version seen. On Home, open a sheet once with the highlights, with the last 10

@@ -295,7 +295,7 @@ struct SwipeDeckView: View {
             }
         default:
             if model.deck.isFinished {
-                FinishedView(model: model) { isReviewing = true }
+                AlbumFinishedView(model: model, isCovered: isReviewing || albumAsset != nil || ratingAsset != nil || isFullscreen) { isReviewing = true }
             } else if model.deck.assets.isEmpty {
                 ContentUnavailableView("No photos here", systemImage: "photo.on.rectangle")
             } else {
@@ -1538,38 +1538,6 @@ private struct SortRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-// MARK: - Finished
-
-private struct FinishedView: View {
-    let model: DeckModel
-    let onReview: () -> Void
-
-    var body: some View {
-        let freed = model.deck.bytes(of: .delete)
-        ContentUnavailableView {
-            Label("All sorted", systemImage: "checkmark.circle.fill")
-                .foregroundStyle(.green)
-        } description: {
-            VStack(spacing: 4) {
-                Text("Kept \(model.keptCount, format: .number) · Deleted \(model.deletedCount, format: .number)")
-                if freed > 0 {
-                    Text("Deleting frees \(freed.formatted(.byteCount(style: .file)))")
-                }
-                if model.plan.pendingCount > 0 {
-                    Text("^[\(model.plan.pendingCount) change](inflect: true) waiting to be applied.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("Everything is applied to your server.")
-                        .foregroundStyle(.secondary)
-                }
-            }
-        } actions: {
-            Button("Review Decisions", action: onReview)
-                .buttonStyle(.glassProminent)
-        }
     }
 }
 

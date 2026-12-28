@@ -583,7 +583,13 @@ final class DeckModel {
     // MARK: Deciding
 
     func decide(_ decision: SwipeDecision) {
+        let undecidedBefore = deck.undecidedCount
         guard let asset = deck.decideCurrent(decision) else { return }
+        hasJustFinished = AlbumFinishedSummary.finishesDeck(
+            undecidedBefore: undecidedBefore,
+            undecidedAfter: deck.undecidedCount,
+            isListingComplete: phase != .loading && !isLoadingMore
+        )
         AppLog.d("SwipeViewModel", "Swiped asset \(asset.id): \(decision)")
         swipeFavorites[asset.id] = nil
         pendingJump = false
@@ -644,8 +650,18 @@ final class DeckModel {
         return true
     }
 
+    /// Set by the swipe that sorts the deck's last photo, until the finished screen has started its celebration
+    /// (`hasJustFinishedAlbum`). Opening a sorted deck leaves it off, so that shows the end state. So does sorting
+    /// every photo loaded while more pages are still coming: the album isn't really finished.
+    private(set) var hasJustFinished = false
+
+    /// The finished screen has started its celebration, so coming back to it shows the end state
+    /// (`onFinishedAlbumShown`).
+    func finishedCelebrationShown() { hasJustFinished = false }
+
     func undo() {
         guard let assetID = deck.undo() else { return }
+        hasJustFinished = false
         lastOutcome = nil
         undoSwipeFavorite(assetID)
         persist { try decisions.remove(assetIDs: [assetID], userID: userID) }
@@ -664,6 +680,7 @@ final class DeckModel {
     func resetDecisions() {
         let ids = Set(deck.assets.map(\.id))
         deck.reset()
+        hasJustFinished = false
         swipeFavorites = [:]
         lastOutcome = nil
         persist { try decisions.removeAll(userID: userID, albumID: source.albumID, albumAssetIDs: ids) }

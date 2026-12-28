@@ -328,6 +328,9 @@ private struct ReviewTile: View {
 
     var body: some View {
         let count = deck.pileCount(of: [decision])
+        let bytes = deck.bytes(of: decision)
+        let size = bytes.formatted(.byteCount(style: .file))
+        let isEstimated = decision == .delete && deck.isDeletedSizeEstimated
         VStack(spacing: 8) {
             HStack {
                 Image(systemName: decision.symbol)
@@ -340,9 +343,13 @@ private struct ReviewTile: View {
                     .font(.title2.bold())
                     .monospacedDigit()
             }
-            Text(deck.bytes(of: decision), format: .byteCount(style: .file))
+            // Marked as estimated while a photo to delete has no known size, and left out when none has one, as on
+            // the finished screen: "~ Zero KB" would be wrong. It still takes its line, so the tiles line up.
+            Text(verbatim: isEstimated ? "~ \(size)" : size)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .opacity(isEstimated && bytes == 0 ? 0 : 1)
+                .accessibilityHidden(isEstimated && bytes == 0)
         }
         .padding(16)
         .frame(maxWidth: .infinity)

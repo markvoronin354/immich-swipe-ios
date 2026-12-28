@@ -302,6 +302,63 @@ struct DeckModelTests {
         #expect(model.saveError == nil)
     }
 
+    @Test func onlyTheSwipeThatSortsTheLastPhotoCelebrates() async {
+        serveThreePages()
+        let model = makeModel(.all)
+        await model.load()
+        for _ in 0..<4 { model.swipe(.keep) }
+        #expect(!model.hasJustFinished)
+
+        model.swipe(.delete)
+        #expect(model.deck.isFinished)
+        #expect(model.hasJustFinished)
+
+        model.finishedCelebrationShown()
+        #expect(!model.hasJustFinished)
+
+        // Going back to a sorted photo and deciding it again finishes nothing new.
+        model.move(toAssetID: "a")
+        model.decide(.keep)
+        #expect(model.deck.isFinished)
+        #expect(!model.hasJustFinished)
+    }
+
+    @Test func undoingTheLastSwipeTakesTheCelebrationBack() async {
+        serveThreePages()
+        let model = makeModel(.all)
+        await model.load()
+        for _ in 0..<5 { model.swipe(.keep) }
+        model.undo()
+        #expect(!model.hasJustFinished)
+    }
+
+    @Test func sortingThePhotosLoadedSoFarDoesNotCelebrateWhileMoreAreComing() async throws {
+        let saved = ["a", "b"].map { Asset(id: $0, ownerId: "u", fileCreatedAt: "2024", type: .image) }
+        await listingCache.save(saved, userID: "u", albumID: Album.virtualAllID)
+        // The server never answers, so the saved listing shows while the load waits for its first page.
+        let model = DeckModel(title: "Test", source: .all, client: HangingServer.client(), userID: "u", decisions: store, shuffleSeed: 1, defaults: defaults, listingCache: listingCache)
+        let load = Task { await model.load() }
+        defer { load.cancel() }
+        for _ in 0..<100 where model.deck.assets.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(model.isLoadingMore)
+
+        model.swipe(.keep)
+        model.swipe(.keep)
+        #expect(model.deck.isFinished)
+        #expect(!model.hasJustFinished)
+    }
+
+    @Test func openingASortedDeckDoesNotCelebrate() async throws {
+        for id in ["a", "b", "c", "d", "e"] {
+            try store.save(.keep, assetID: id, albumID: Album.virtualAllID, userID: "u", fileSize: 100)
+        }
+        serveThreePages()
+        let model = makeModel(.all)
+        await model.load()
+        #expect(model.deck.isFinished)
+        #expect(!model.hasJustFinished)
+    }
+
     @Test func changingSortOrderResortsAndIsRemembered() async {
         serveThreePages()
         let model = makeModel(.all)

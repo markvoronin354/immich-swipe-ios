@@ -47,8 +47,15 @@ nonisolated struct Deck: Equatable, Sendable {
         }
     }
 
+    /// True while a photo marked for deletion has no known size, so `bytes(of: .delete)` falls short of what
+    /// deleting frees (`isDeletedSizeEstimated`).
+    var isDeletedSizeEstimated: Bool {
+        assets.contains { decisions[$0.id] == .delete && ($0.fileSize ?? 0) <= 0 }
+    }
+
     /// Decided assets that are in the pile, so a decision for an asset no longer on the server isn't counted.
     var decidedCount: Int { pileCounts.values.reduce(0, +) }
+    var undecidedCount: Int { assets.count - decidedCount }
 
     /// Assets in the pile with one of these decisions.
     func pileCount(of kinds: Set<SwipeDecision>) -> Int {
