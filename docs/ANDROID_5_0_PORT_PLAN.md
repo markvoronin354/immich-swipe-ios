@@ -123,12 +123,12 @@ Known gaps, both minor:
   adds its own line, in `Session/LoginView.swift:175-184` and `README.md`, with 4.1, 4.3 and 5.1. The alert
   already scrolls when its text is long.
 
-### 3.4 Home wording (29d97ef, b45af21)
-- [ ] `Home/HomeView.swift:27`: "Special Collections" → "Smart collections", with plainer names and no
-  descriptions.
-- [ ] "Completed" goes on the line under the album name, and long names wrap onto two lines.
-- [ ] Check that the unsynced badge is amber, not red.
-- [ ] Update `Localizable.xcstrings` (en/fr/es).
+### 3.4 Home wording (29d97ef, b45af21). Done
+- [x] "Special Collections" is now "Smart Collections" (chosen 2026-12-27). The names were already plain
+  ("All Photos", "Not in Any Album") with no descriptions.
+- [x] Completed albums say "Completed · N sorted" on the line under the name, and long names wrap onto two lines.
+- [x] Already as on Android: "Search albums", "3 of 10 sorted", "Nothing to sort", and the amber unsynced badge.
+- [x] es/fr strings added; the unused "Special Collections" entry is gone.
 
 ### 3.5 Button size slider (6d43076). Done
 - [x] `Settings/Settings.swift`: `ActionButtonSize` (85–150%, step 5, default 100), stored under Android's

@@ -40,7 +40,7 @@ nonisolated enum NothingToSort {
     }
 }
 
-/// The home screen's groups, in display order (spec: Special collections, In progress, Not started, Completed).
+/// The home screen's groups, in display order (spec: Smart collections, In progress, Not started, Completed).
 nonisolated struct HomeSections: Equatable, Sendable {
     var collections: [HomeEntry] = []
     var inProgress: [HomeEntry] = []
@@ -56,7 +56,7 @@ nonisolated struct HomeSections: Equatable, Sendable {
     }
 
     /// Builds the sections. Albums keep the server's order within each group.
-    /// Special collections with a count of zero are hidden, like on Android; ones whose count failed are kept.
+    /// Smart collections with a count of zero are hidden, like on Android; ones whose count failed are kept.
     static func make(
         albums: [Album],
         counts: CollectionCounts,

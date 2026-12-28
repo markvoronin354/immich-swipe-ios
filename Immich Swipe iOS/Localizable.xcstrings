@@ -2220,6 +2220,22 @@
         }
       }
     },
+    "Completed · %@ sorted" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completado · %@ ordenados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminé · %@ triés"
+          }
+        }
+      }
+    },
     "Confirm" : {
       "localizations" : {
         "es" : {
@@ -6400,6 +6416,22 @@
         }
       }
     },
+    "Smart Collections" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colecciones inteligentes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collections intelligentes"
+          }
+        }
+      }
+    },
     "Some changes didn't go through" : {
       "localizations" : {
         "es" : {
@@ -6540,22 +6572,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Espace libéré"
-          }
-        }
-      }
-    },
-    "Special Collections" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Colecciones especiales"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Collections spéciales"
           }
         }
       }

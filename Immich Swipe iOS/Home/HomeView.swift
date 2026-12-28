@@ -9,7 +9,7 @@ struct HomeView: View {
     @State private var query = ""
     @State private var isShowingStatistics = false
     // Android starts with every album group collapsed except the special collections.
-    @State private var expanded: Set<String> = ["Special Collections"]
+    @State private var expanded: Set<String> = ["Smart Collections"]
     @AppStorage(Setting.Key.backupWarningShown) private var backupWarningShown = Setting.Default.backupWarningShown
     @AppStorage(Setting.Key.includeArchived) private var includeArchived = Setting.Default.includeArchived
 
@@ -24,7 +24,7 @@ struct HomeView: View {
             if let errorMessage = model.errorMessage, model.albums.isEmpty {
                 LoadErrorRow(message: errorMessage) { Task { await model.load() } }
             }
-            HomeSection(title: "Special Collections", id: "Special Collections", entries: sections.collections, client: model.client, expanded: $expanded)
+            HomeSection(title: "Smart Collections", id: "Smart Collections", entries: sections.collections, client: model.client, expanded: $expanded)
             HomeSection(title: "In Progress", id: "In Progress", entries: sections.inProgress, client: model.client, expanded: $expanded)
             HomeSection(title: "Not Started", id: "Not Started", entries: sections.notStarted, client: model.client, expanded: $expanded)
             HomeSection(title: "Completed", id: "Completed", entries: sections.completed, client: model.client, expanded: $expanded)
@@ -163,8 +163,9 @@ private struct AlbumRow: View {
             }
 
             VStack(alignment: .leading, spacing: 2) {
+                // Long names wrap onto a second line rather than being cut short, as on Android.
                 Text(entry.album.albumName)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 ProgressLine(entry: entry)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -193,7 +194,7 @@ private struct ProgressLine: View {
             Text("Nothing to sort")
         } else if let total = entry.assetCount {
             if entry.isCompleted {
-                Label("Completed", systemImage: "checkmark.circle.fill")
+                Label("Completed · \(entry.decidedCount, format: .number) sorted", systemImage: "checkmark.circle.fill")
                     .labelStyle(.titleAndIcon)
                     .foregroundStyle(.green)
             } else if entry.decidedCount > 0 {
