@@ -18,6 +18,8 @@ import SwiftUI
     init() {
         AppLog.startSession()
         AppLog.i("App", "Application started")
+        // First: it tells a fresh install from an update by the flag `processInstall()` sets.
+        WhatsNew.processLaunch()
         TutorialFlags.processInstall()
         decisions = Self.makeDecisionStore()
     }

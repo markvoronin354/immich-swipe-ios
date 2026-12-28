@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var isShowingStatistics = false
     @State private var isShowingSyncAll = false
     @State private var isConfirmingDeletion = false
+    @State private var isShowingWhatsNew = false
     // Android starts with every album group collapsed except the special collections.
     @State private var expanded: Set<String> = ["Smart Collections"]
     @AppStorage(Setting.Key.backupWarningShown) private var backupWarningShown = Setting.Default.backupWarningShown
@@ -131,12 +132,32 @@ struct HomeView: View {
         } message: {
             Text("To prevent Immich from automatically re-uploading photos you delete, you can enable \"Sync deletion with device\" in Settings.\n\nThis will attempt to remove the local copy from your phone whenever you delete a photo from the server.")
         }
+        // Once after an update, as on Android: when the albums (or an error) are on screen to show it over. A fresh
+        // install has already counted the news as seen.
+        .task(id: canShowWhatsNew) {
+            guard canShowWhatsNew, WhatsNew.hasUnseenNews() else { return }
+            // Lets a sheet that just closed finish sliding away; anything opening meanwhile cancels this.
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, canShowWhatsNew, WhatsNew.hasUnseenNews() else { return }
+            isShowingWhatsNew = true
+        }
+        .sheet(isPresented: $isShowingWhatsNew) {
+            WhatsNewSheet(withPast: false)
+        }
         .refreshable { await model.load() }
         .task { if !model.hasLoaded { await model.load() } }
         // The counts change with "Include external archives", so Home reloads, as on Android. Only on a change:
         // `.task(id:)` would also run, and load everything again, each time Home reappears.
         .onChange(of: includeArchived) { Task { await model.load() } }
         .task { await model.refreshAfterReturning() }
+    }
+
+    /// Whether Home is on top with nothing over it: SwiftUI turns a sheet away while another sheet or an alert is up,
+    /// and the storage notice comes first. What's New waits until this is true.
+    private var canShowWhatsNew: Bool {
+        model.hasLoaded && backupWarningShown && navigator.path.isEmpty && !navigator.isShowingAccountSheet
+            && !isShowingStatistics && !isShowingSyncAll && !isConfirmingDeletion && model.albumDeletionFailure == nil
+            && !isShowingWhatsNew
     }
 
     /// A separate task, so leaving Home doesn't cancel half a deletion.

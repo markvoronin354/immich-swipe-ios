@@ -9,6 +9,9 @@ struct SettingsRoute: Hashable {}
 @Observable
 final class Navigator {
     var path = NavigationPath()
+    /// While the account sheet, or What's New opened from it, is up. Home waits for it before showing What's New
+    /// by itself, since a second sheet would be turned away.
+    var isShowingAccountSheet = false
 
     func openSettings() {
         path.append(SettingsRoute())

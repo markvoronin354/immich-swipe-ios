@@ -8,6 +8,9 @@ struct ProfileButton: View {
     @State private var isShowing = false
     /// Set by the sheet's Settings button. Settings opens once the sheet has finished closing.
     @State private var opensSettingsOnDismiss = false
+    /// Set by the sheet's version line. What's new replaces the sheet once it has finished closing, as on Android.
+    @State private var opensWhatsNewOnDismiss = false
+    @State private var isShowingWhatsNew = false
 
     var body: some View {
         if let account = session.account {
@@ -31,12 +34,20 @@ struct ProfileButton: View {
             // Pushing Settings while the sheet is still sliding away made the two animations fight,
             // so the push waits until the sheet is gone.
             .sheet(isPresented: $isShowing, onDismiss: {
+                if opensWhatsNewOnDismiss {
+                    opensWhatsNewOnDismiss = false
+                    isShowingWhatsNew = true
+                }
                 guard opensSettingsOnDismiss else { return }
                 opensSettingsOnDismiss = false
                 navigator.openSettings()
             }) {
-                ProfileSheet { opensSettingsOnDismiss = true }
+                ProfileSheet(onOpenSettings: { opensSettingsOnDismiss = true }, onOpenWhatsNew: { opensWhatsNewOnDismiss = true })
             }
+            .sheet(isPresented: $isShowingWhatsNew) {
+                WhatsNewSheet(withPast: true)
+            }
+            .onChange(of: isShowing || isShowingWhatsNew) { _, isUp in navigator.isShowingAccountSheet = isUp }
         }
     }
 }
@@ -88,6 +99,8 @@ struct AccountAvatar: View {
 struct ProfileSheet: View {
     /// Asks for Settings to open once this sheet has closed.
     var onOpenSettings: () -> Void = {}
+    /// Asks for What's new to open once this sheet has closed.
+    var onOpenWhatsNew: () -> Void = {}
 
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
@@ -135,9 +148,20 @@ struct ProfileSheet: View {
                                 openURL(URL(string: "https://github.com/markvoronin354/immich-swipe-ios")!)
                             }
                             .font(.subheadline.weight(.semibold))
-                            Text(Self.versionText)
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
+                            // Each button takes only its own taps: with the row's default style, a tap anywhere
+                            // in it would set off both.
+                            .buttonStyle(.borderless)
+                            // The version leads to what's new in it, as on Android.
+                            Button(action: openWhatsNew) {
+                                Text("\(Self.versionText) · What's New", comment: "Account sheet: the app version, as v1.2, then a link to the release notes.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("What's New in version \(Self.version)", comment: "VoiceOver label of the account sheet's version line, which opens the release notes. The version is like 1.2."))
                         }
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
@@ -194,6 +218,11 @@ struct ProfileSheet: View {
         dismiss()
     }
 
+    private func openWhatsNew() {
+        onOpenWhatsNew()
+        dismiss()
+    }
+
     private func switchTo(_ account: Account) {
         try? session.switchTo(account)
         dismiss()
@@ -205,10 +234,11 @@ struct ProfileSheet: View {
         session.signOut()
     }
 
-    private static var versionText: String {
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-        return "v\(version)"
+    private static var version: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
     }
+
+    private static var versionText: String { "v\(version)" }
 }
 
 private struct ProfileHeader: View {

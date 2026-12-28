@@ -234,6 +234,8 @@ nonisolated enum Setting {
         static let hasCompletedDuplicatesTutorial = "has_completed_duplicates_tutorial"
         /// Internal: set once the tutorial flags have been given their first value (see `TutorialFlags`).
         static let initialInstallProcessed = "initial_install_processed"
+        /// The version whose notes the "What's new" sheet last showed, as on Android (see `WhatsNew`).
+        static let whatsNewSeen = "whats_new_seen"
     }
 
     enum Default {

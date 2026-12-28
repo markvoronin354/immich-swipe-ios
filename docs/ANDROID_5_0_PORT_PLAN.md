@@ -237,11 +237,27 @@ Known gaps, both minor:
 - [x] es/fr strings added; the unused "All sorted", "Deleting frees" and "Kept · Deleted" entries are gone.
   Tests in `AlbumFinishedTests` and `DeckModelTests`.
 
-### 4.5 What's new after an update (567fa78)
-- [ ] Save the last version seen. On Home, open a sheet once with the highlights, with the last 10
-  releases' notes to swipe back through.
-- [ ] Reopen it from the version line in `Session/ProfileSheet.swift`.
-- [ ] Write the notes for iOS in en/fr/es (Android's are a starting point).
+### 4.5 What's new after an update (567fa78). Done
+- [x] Save the last version seen (`whats_new_seen`, as on Android; `Home/WhatsNew.swift`). On Home, open a sheet
+  once with the highlights, with the last 10 releases' notes to swipe back through (`Home/WhatsNewSheet.swift`).
+  iOS has no fixed `WHATS_NEW_RELEASE`: the sheet tells about the running version's notes, or else the newest
+  ones before it, so a fix release without notes shows nothing new. Versions compare as numbers (1.10 > 1.9),
+  and the seen version never goes back after a downgrade. A fresh install counts the notes as seen; an app with
+  an account or with `initial_install_processed` set (so `WhatsNew.processLaunch()` runs before
+  `TutorialFlags.processInstall()`) still sees them. As on Android it waits for Home to load and stays away while
+  the one-time storage notice is up. It also waits while Home isn't on top or has a sheet or alert up (Statistics,
+  Sync All, the deletion alerts, or the account sheet, which `Navigator.isShowingAccountSheet` reports), since
+  SwiftUI turns a second sheet away, then gives a closing sheet 0.6 s to slide off. Closing it any way counts as seen.
+- [x] Android's carousel is a paged `TabView`, oldest on the left; "Past Releases" adds up to 10 older pages,
+  with the page dots on a backing so they show in light mode. A row is the icon in a tinted badge, title and
+  text; at accessibility sizes the badge goes above the text. Close (Escape on the Mac) and "Got It" close it.
+  Android's "Choose a style" button has no iOS counterpart (no app styles), and there are no x.y.1 sub-notes yet.
+- [x] Reopen it from the version line in `Session/ProfileSheet.swift` ("v1.1 · What's New"), which closes the
+  account sheet first and opens it with the past releases already there, as on Android. VoiceOver reads it as
+  "What's New in version 1.1"; "Past Releases" announces the new pages after a moment, once the button has gone.
+- [x] Notes for iOS in en/fr/es in `Home/ReleaseNotesList.swift`: 1.0 (the first release), 1.1 (Immich 4) and
+  1.2 (this port). MARKETING_VERSION is still 1.1, so today it shows 1.1; bumping to 1.2 shows the port's notes.
+  Tests in `MyAppTests/WhatsNewTests.swift`.
 
 ---
 

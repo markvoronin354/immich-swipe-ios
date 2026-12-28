@@ -36,6 +36,23 @@
         }
       }
     },
+    "%@ · What's New" : {
+      "comment" : "Account sheet: the app version, as v1.2, then a link to the release notes.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Novedades"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Nouveautés"
+          }
+        }
+      }
+    },
     "%@ (%@)" : {
       "localizations" : {
         "en" : {
@@ -1019,6 +1036,23 @@
         }
       }
     },
+    "A clearer Home" : {
+      "comment" : "What's new in 1.2: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un inicio más claro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un accueil plus clair"
+          }
+        }
+      }
+    },
     "A custom header isn't valid. Names can't be empty or contain spaces, values need visible characters, and x-api-key is set by the app." : {
       "localizations" : {
         "es" : {
@@ -1031,6 +1065,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Un en-tête personnalisé n’est pas valide. Les noms ne peuvent pas être vides ni contenir d’espaces, les valeurs doivent contenir des caractères visibles, et x-api-key est défini par l’application."
+          }
+        }
+      }
+    },
+    "A smarter album picker" : {
+      "comment" : "What's new in 1.2: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un selector de álbumes más listo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un sélecteur d’albums plus malin"
           }
         }
       }
@@ -1195,6 +1246,23 @@
         }
       }
     },
+    "Add photos to albums, the ones you used last first, or swipe down onto a strip of albums." : {
+      "comment" : "What's new in 1.0, the first release: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade fotos a álbumes, con los últimos que usaste primero, o desliza hacia abajo sobre una tira de álbumes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez des photos à des albums, les derniers utilisés en premier, ou glissez vers le bas sur une bande d’albums."
+          }
+        }
+      }
+    },
     "Add to Album" : {
       "localizations" : {
         "es" : {
@@ -1303,6 +1371,23 @@
         }
       }
     },
+    "Adds the notes of earlier versions as pages before this one." : {
+      "comment" : "VoiceOver hint of the Past Releases button in What's New.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade las notas de versiones anteriores como páginas antes de esta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute les notes des versions précédentes en pages avant celle-ci."
+          }
+        }
+      }
+    },
     "Advanced" : {
       "localizations" : {
         "es" : {
@@ -1315,6 +1400,40 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Avancé"
+          }
+        }
+      }
+    },
+    "After a rotation, the app waits for the server's new image before showing it." : {
+      "comment" : "What's new in 1.1: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tras una rotación, la app espera la nueva imagen del servidor antes de mostrarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après une rotation, l’app attend la nouvelle image du serveur avant de l’afficher."
+          }
+        }
+      }
+    },
+    "After an update, this sheet shows what changed. Open it again from the version line in your account." : {
+      "comment" : "What's new in 1.2: text of a note about this What's New sheet.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tras una actualización, esta hoja muestra lo que ha cambiado. Vuelve a abrirla desde la línea de versión de tu cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après une mise à jour, cette fenêtre montre ce qui a changé. Rouvrez-la depuis la ligne de version de votre compte."
           }
         }
       }
@@ -1363,6 +1482,40 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Albums"
+          }
+        }
+      }
+    },
+    "Albums and collections load again on Immich 4 servers, which answer searches differently." : {
+      "comment" : "What's new in 1.1: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los álbumes y las colecciones vuelven a cargarse en servidores Immich 4, que responden a las búsquedas de otra forma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les albums et les collections se chargent à nouveau sur les serveurs Immich 4, qui répondent autrement aux recherches."
+          }
+        }
+      }
+    },
+    "Albums as you go" : {
+      "comment" : "What's new in 1.0, the first release: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Álbumes sobre la marcha"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des albums au fil du tri"
           }
         }
       }
@@ -1827,6 +1980,23 @@
         }
       }
     },
+    "Arrange the card's buttons and the toolbar, and set video sound and auto-advance." : {
+      "comment" : "What's new in 1.0, the first release: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organiza los botones de la tarjeta y la barra de herramientas, y ajusta el sonido de los vídeos y el avance automático."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposez les boutons de la carte et la barre d’outils, et réglez le son des vidéos et l’avance automatique."
+          }
+        }
+      }
+    },
     "Asset archived" : {
       "localizations" : {
         "es" : {
@@ -2083,6 +2253,23 @@
         }
       }
     },
+    "Buttons your way" : {
+      "comment" : "What's new in 1.2: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botones a tu manera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des boutons à votre façon"
+          }
+        }
+      }
+    },
     "Buy me a coffee" : {
       "localizations" : {
         "es" : {
@@ -2175,6 +2362,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Vérifiez avant suppression"
+          }
+        }
+      }
+    },
+    "Check every decision and the space you'll free before anything changes in Immich." : {
+      "comment" : "What's new in 1.0, the first release: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa cada decisión y el espacio que liberarás antes de que cambie nada en Immich."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez chaque décision et l’espace libéré avant que quoi que ce soit change dans Immich."
           }
         }
       }
@@ -2371,6 +2575,23 @@
         }
       }
     },
+    "Collections and duplicates" : {
+      "comment" : "What's new in 1.0, the first release: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colecciones y duplicados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collections et doublons"
+          }
+        }
+      }
+    },
     "Completed" : {
       "localizations" : {
         "es" : {
@@ -2399,6 +2620,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminé · %@ triés"
+          }
+        }
+      }
+    },
+    "Confetti and a fan of the photos you kept, with what you deleted and the space you freed." : {
+      "comment" : "What's new in 1.2: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confeti y un abanico de las fotos que conservaste, con lo que eliminaste y el espacio que liberaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des confettis et un éventail des photos gardées, avec ce que vous avez supprimé et l’espace libéré."
           }
         }
       }
@@ -2950,6 +3188,23 @@
         }
       }
     },
+    "Decisions on photos removed from the server are dropped instead of failing to sync." : {
+      "comment" : "What's new in 1.1: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las decisiones sobre fotos eliminadas del servidor se descartan en lugar de fallar al sincronizar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les décisions sur des photos retirées du serveur sont abandonnées au lieu de faire échouer la synchronisation."
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "es" : {
@@ -3094,6 +3349,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Delete albums" : {
+      "comment" : "What's new in 1.2: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar álbumes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer des albums"
           }
         }
       }
@@ -3745,6 +4017,40 @@
         }
       }
     },
+    "Favorites and rotations waiting to be sent survive a restart, and copies on your device are deleted only on an exact match." : {
+      "comment" : "What's new in 1.2: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los favoritos y las rotaciones pendientes de enviar sobreviven a un reinicio, y las copias de tu dispositivo solo se eliminan si coinciden exactamente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les favoris et rotations en attente d’envoi survivent à un redémarrage, et les copies sur votre appareil ne sont supprimées qu’en cas de correspondance exacte."
+          }
+        }
+      }
+    },
+    "Fewer false alarms" : {
+      "comment" : "What's new in 1.1: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menos falsas alarmas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moins de fausses alertes"
+          }
+        }
+      }
+    },
     "File" : {
       "localizations" : {
         "es" : {
@@ -3757,6 +4063,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Fichier"
+          }
+        }
+      }
+    },
+    "Finish an album in style" : {
+      "comment" : "What's new in 1.2: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina un álbum a lo grande"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminez un album en beauté"
           }
         }
       }
@@ -3933,6 +4256,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Aller aux Réglages"
+          }
+        }
+      }
+    },
+    "Got It" : {
+      "comment" : "What's New: the button that closes the sheet.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entendido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est compris"
           }
         }
       }
@@ -4371,6 +4711,23 @@
         }
       }
     },
+    "iPhone, iPad and Mac" : {
+      "comment" : "What's new in 1.0, the first release: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone, iPad y Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone, iPad et Mac"
+          }
+        }
+      }
+    },
     "Issues detected" : {
       "localizations" : {
         "es" : {
@@ -4572,6 +4929,23 @@
         }
       }
     },
+    "Leaving a screen while it loads no longer shows an error." : {
+      "comment" : "What's new in 1.1: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir de una pantalla mientras carga ya no muestra un error."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter un écran pendant son chargement n’affiche plus d’erreur."
+          }
+        }
+      }
+    },
     "Light" : {
       "localizations" : {
         "es" : {
@@ -4584,6 +4958,40 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Clair"
+          }
+        }
+      }
+    },
+    "Live photos and star ratings" : {
+      "comment" : "What's new in 1.0, the first release: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live Photos y valoraciones con estrellas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live Photos et notes par étoiles"
+          }
+        }
+      }
+    },
+    "Livelier swiping" : {
+      "comment" : "What's new in 1.2: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deslizar con más vida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un tri plus vivant"
           }
         }
       }
@@ -4814,6 +5222,40 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Appuyez longuement et faites glisser pour réorganiser les boutons"
+          }
+        }
+      }
+    },
+    "Make it yours" : {
+      "comment" : "What's new in 1.0, the first release: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tu gusto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À votre goût"
+          }
+        }
+      }
+    },
+    "Make the card's buttons smaller or larger, or hide them until you tap the photo." : {
+      "comment" : "What's new in 1.2: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz más pequeños o más grandes los botones de la tarjeta, u ocúltalos hasta que toques la foto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduisez ou agrandissez les boutons de la carte, ou masquez-les jusqu’à ce que vous touchiez la photo."
           }
         }
       }
@@ -5602,6 +6044,23 @@
         }
       }
     },
+    "Past Releases" : {
+      "comment" : "What's New: the button that adds the notes of earlier versions.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiones anteriores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions précédentes"
+          }
+        }
+      }
+    },
     "Pause" : {
       "localizations" : {
         "es" : {
@@ -5730,6 +6189,23 @@
         }
       }
     },
+    "Photos tilt from where you grab them, and every action has its own haptic." : {
+      "comment" : "What's new in 1.2: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las fotos se inclinan desde donde las agarras y cada acción tiene su propia vibración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les photos pivotent depuis l’endroit où vous les saisissez, et chaque action a sa propre vibration."
+          }
+        }
+      }
+    },
     "Play" : {
       "localizations" : {
         "es" : {
@@ -5742,6 +6218,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Lecture"
+          }
+        }
+      }
+    },
+    "Play live photos, GIFs and videos on the card, and rate photos with stars." : {
+      "comment" : "What's new in 1.0, the first release: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproduce Live Photos, GIF y vídeos en la tarjeta, y valora las fotos con estrellas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisez les Live Photos, GIF et vidéos sur la carte, et notez les photos avec des étoiles."
           }
         }
       }
@@ -5966,6 +6459,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Lire la politique de confidentialité concernant les données et permissions"
+          }
+        }
+      }
+    },
+    "Ready for Immich 4" : {
+      "comment" : "What's new in 1.1: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo para Immich 4"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prêt pour Immich 4"
           }
         }
       }
@@ -6338,6 +6848,23 @@
         }
       }
     },
+    "Review before applying" : {
+      "comment" : "What's new in 1.0, the first release: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa antes de aplicar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez avant d’appliquer"
+          }
+        }
+      }
+    },
     "Review Decisions" : {
       "localizations" : {
         "es" : {
@@ -6382,6 +6909,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "La rotation ne sera pas enregistrée"
+          }
+        }
+      }
+    },
+    "Safer syncing" : {
+      "comment" : "What's new in 1.2: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronización más segura"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une synchronisation plus sûre"
           }
         }
       }
@@ -6482,6 +7026,23 @@
         }
       }
     },
+    "See which albums a photo is already in, and add it to them or take it out." : {
+      "comment" : "What's new in 1.2: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mira en qué álbumes está ya una foto, y añádela a ellos o quítala."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voyez dans quels albums une photo se trouve déjà, et ajoutez-la ou retirez-la."
+          }
+        }
+      }
+    },
     "Select" : {
       "localizations" : {
         "es" : {
@@ -6574,6 +7135,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Réglages"
+          }
+        }
+      }
+    },
+    "Several accounts" : {
+      "comment" : "What's new in 1.0, the first release: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varias cuentas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusieurs comptes"
           }
         }
       }
@@ -6942,6 +7520,23 @@
         }
       }
     },
+    "Sort all your photos or the ones in no album, and compare duplicates side by side." : {
+      "comment" : "What's new in 1.0, the first release: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordena todas tus fotos o las que no están en ningún álbum, y compara los duplicados uno al lado del otro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Triez toutes vos photos ou celles qui ne sont dans aucun album, et comparez les doublons côte à côte."
+          }
+        }
+      }
+    },
     "Sort By" : {
       "localizations" : {
         "es" : {
@@ -6954,6 +7549,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Trier par"
+          }
+        }
+      }
+    },
+    "Sort on Apple silicon Macs with the arrow keys too, and learn the gestures with short tutorials." : {
+      "comment" : "What's new in 1.0, the first release: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordena también en Mac con Apple silicon con las teclas de flecha, y aprende los gestos con breves tutoriales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Triez aussi sur les Mac à puce Apple avec les touches fléchées, et apprenez les gestes avec de courts tutoriels."
           }
         }
       }
@@ -7038,6 +7650,23 @@
         }
       }
     },
+    "Special Collections are now called Smart Collections, and Home counts only your own photos and refreshes after you sort." : {
+      "comment" : "What's new in 1.2: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las Colecciones especiales ahora se llaman Colecciones inteligentes, y el inicio cuenta solo tus propias fotos y se actualiza después de ordenar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les Collections spéciales s’appellent désormais Collections intelligentes, et l’accueil ne compte que vos propres photos et se met à jour après le tri."
+          }
+        }
+      }
+    },
     "Statistics" : {
       "localizations" : {
         "es" : {
@@ -7066,6 +7695,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Rester activé en balayant"
+          }
+        }
+      }
+    },
+    "Steadier rotations" : {
+      "comment" : "What's new in 1.1: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotaciones más fiables"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des rotations plus fiables"
           }
         }
       }
@@ -7294,6 +7940,23 @@
         }
       }
     },
+    "Swipe right to keep and left to delete, and choose what swiping up and down does." : {
+      "comment" : "What's new in 1.0, the first release: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza a la derecha para conservar y a la izquierda para eliminar, y elige qué hace deslizar hacia arriba y hacia abajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glissez à droite pour garder et à gauche pour supprimer, et choisissez l’effet d’un glissement vers le haut ou le bas."
+          }
+        }
+      }
+    },
     "Swipe right to keep and left to delete." : {
       "localizations" : {
         "es" : {
@@ -7310,6 +7973,40 @@
         }
       }
     },
+    "Swipe to see earlier versions." : {
+      "comment" : "VoiceOver announcement after Past Releases adds the notes of earlier versions as pages.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para ver versiones anteriores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayez pour voir les versions précédentes."
+          }
+        }
+      }
+    },
+    "Swipe to sort" : {
+      "comment" : "What's new in 1.0, the first release: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para ordenar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glissez pour trier"
+          }
+        }
+      }
+    },
     "Swipe up" : {
       "localizations" : {
         "es" : {
@@ -7322,6 +8019,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Swipe vers le haut"
+          }
+        }
+      }
+    },
+    "Switch between Immich accounts, each with its own progress, and bring over backups from the Android app." : {
+      "comment" : "What's new in 1.0, the first release: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia entre cuentas de Immich, cada una con su propio progreso, y trae copias de seguridad de la app de Android."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passez d’un compte Immich à l’autre, chacun avec sa progression, et importez les sauvegardes de l’app Android."
           }
         }
       }
@@ -7416,6 +8130,23 @@
         }
       }
     },
+    "Sync All on Home sends the changes waiting in all your albums together, favorites and rotations included." : {
+      "comment" : "What's new in 1.2: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar todo, en el inicio, envía a la vez los cambios pendientes de todos tus álbumes, incluidos favoritos y rotaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout synchroniser, sur l’accueil, envoie d’un coup les modifications en attente de tous vos albums, favoris et rotations compris."
+          }
+        }
+      }
+    },
     "Sync deletion with device" : {
       "localizations" : {
         "es" : {
@@ -7428,6 +8159,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Synchroniser la suppression avec l’appareil"
+          }
+        }
+      }
+    },
+    "Sync every album at once" : {
+      "comment" : "What's new in 1.2: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincroniza todos los álbumes a la vez"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisez tous les albums d’un coup"
           }
         }
       }
@@ -7838,6 +8586,40 @@
         }
       }
     },
+    "Tidier pending changes" : {
+      "comment" : "What's new in 1.1: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambios pendientes más ordenados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des modifications en attente plus nettes"
+          }
+        }
+      }
+    },
+    "Tidy your device too" : {
+      "comment" : "What's new in 1.0, the first release: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordena también tu dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites aussi le tri sur votre appareil"
+          }
+        }
+      }
+    },
     "Time to tidy up!" : {
       "localizations" : {
         "es" : {
@@ -7982,6 +8764,23 @@
         }
       }
     },
+    "Touch and hold an album on Home, or right-click it on a Mac, and choose Select. Then delete the albums you no longer need. The photos stay in Immich." : {
+      "comment" : "What's new in 1.2: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado un álbum en el inicio, o haz clic derecho en él en un Mac, y elige Seleccionar. Luego elimina los álbumes que ya no necesites. Las fotos se quedan en Immich."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez longuement un album de l’accueil, ou faites un clic droit dessus sur un Mac, et choisissez Sélectionner. Supprimez ensuite les albums dont vous n’avez plus besoin. Les photos restent dans Immich."
+          }
+        }
+      }
+    },
     "Touch and hold the button on a card to use the other mode. If the Immich app isn't installed, the web page opens instead." : {
       "localizations" : {
         "es" : {
@@ -8026,6 +8825,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Réessayer"
+          }
+        }
+      }
+    },
+    "Turn on Sync deletion with device to also remove a photo's copy from this device when you delete it from Immich." : {
+      "comment" : "What's new in 1.0, the first release: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa Sincronizar eliminación con el dispositivo para quitar también la copia de una foto de este dispositivo al eliminarla de Immich."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez Synchroniser la suppression avec l’appareil pour retirer aussi la copie d’une photo de cet appareil quand vous la supprimez d’Immich."
           }
         }
       }
@@ -8238,6 +9054,23 @@
         }
       }
     },
+    "Version %@" : {
+      "comment" : "What's New: the version whose notes a page shows.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versión %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        }
+      }
+    },
     "Vertically" : {
       "localizations" : {
         "es" : {
@@ -8394,6 +9227,57 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Web"
+          }
+        }
+      }
+    },
+    "What's New" : {
+      "comment" : "Title of the sheet with the release notes.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novedades"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveautés"
+          }
+        }
+      }
+    },
+    "What's New in version %@" : {
+      "comment" : "VoiceOver label of the account sheet's version line, which opens the release notes. The version is like 1.2.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novedades de la versión %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveautés de la version %@"
+          }
+        }
+      }
+    },
+    "What's new, right here" : {
+      "comment" : "What's new in 1.2: title of a note about this What's New sheet.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las novedades, aquí mismo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouveautés, ici même"
           }
         }
       }
