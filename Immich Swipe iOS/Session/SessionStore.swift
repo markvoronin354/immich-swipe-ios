@@ -28,6 +28,8 @@ final class SessionStore {
         /// lacks permissions the app uses. The caller should say so, then retry with `acknowledgeWarnings`
         /// if the user carries on.
         case warnings(outdatedServer: ServerVersion?, missingPermissions: [String])
+        /// The server is older than `ServerVersion.minimum`. Can't be carried on past.
+        case unsupportedServer(ServerVersion)
         /// The server refused the key, and says which permissions it lacks.
         case accessDenied(missing: [String])
 
@@ -47,6 +49,7 @@ final class SessionStore {
                     outdated.map { String(localized: "This server runs Immich \($0.description). Saving a photo's rotation to the server needs \(ServerVersion.rotationEdits.description) or newer, so rotations you make here won't be saved there.") },
                     missing.isEmpty ? nil : String(localized: "Your API key is missing these permissions: \(missing.formatted()). Features that need them won't work until you add them to the key in Immich."),
                 ].compactMap { $0 }.joined(separator: "\n\n")
+            case .unsupportedServer(let version): version.unsupportedMessage
             case .accessDenied(let missing): String(localized: "Access denied. Your API key is missing these permissions: \(missing.formatted()).")
             }
         }
@@ -56,6 +59,10 @@ final class SessionStore {
     private(set) var client: ImmichClient?
     private(set) var accounts: [Account] = []
     private(set) var connection: ConnectionEvent?
+    /// The active server's version, if it's too old to use safely. Set by `checkServerVersion()`.
+    private(set) var unsupportedServer: ServerVersion?
+    /// Whether the active server was found to be recent enough, so it isn't asked again.
+    private var isServerSupported = false
 
     /// One shuffle seed per launch, so shuffled decks stay put within a session (spec §3.4).
     let shuffleSeed = Int64(Date.now.timeIntervalSince1970 * 1000)
@@ -103,6 +110,10 @@ final class SessionStore {
         // Best effort: a server that doesn't say which version it runs, or what the key can do, warns of nothing.
         let version = try? await probe.getServerVersion()
         AppLog.i("Auth", "Server version: \(version?.description ?? "unknown")")
+        if let version, !version.isSupported {
+            AppLog.e("Auth", "Server \(version) is older than \(ServerVersion.minimum), the oldest supported")
+            throw SignInError.unsupportedServer(version)
+        }
         let outdated = version.flatMap { $0 < ServerVersion.rotationEdits ? $0 : nil }
         if let outdated {
             AppLog.w("Auth", "Server \(outdated) is older than \(ServerVersion.rotationEdits): photo rotations can't be saved to it")
@@ -122,6 +133,18 @@ final class SessionStore {
         accounts.insert(signedIn, at: 0)
         activate(signedIn, apiKey: apiKey, headers: headers)
         persist()
+    }
+
+    /// Checks that the active account's server is recent enough. Sign-in does too, but accounts can be older than
+    /// that check, and servers can change. A server that can't be reached or doesn't say changes nothing.
+    func checkServerVersion() async {
+        guard !isServerSupported, let client, let userID = account?.userID else { return }
+        guard let version = try? await client.getServerVersion(), account?.userID == userID else { return }
+        isServerSupported = version.isSupported
+        unsupportedServer = version.isSupported ? nil : version
+        if !version.isSupported {
+            AppLog.e("Auth", "Server \(version) is older than \(ServerVersion.minimum), the oldest supported")
+        }
     }
 
     /// Switches to another saved account without asking for its key again.
@@ -145,6 +168,8 @@ final class SessionStore {
         account = nil
         client = nil
         connection = nil
+        unsupportedServer = nil
+        isServerSupported = false
         defaults.removeObject(forKey: Self.activeUserKey)
     }
 
@@ -171,6 +196,8 @@ final class SessionStore {
         AppLog.i("SessionManager", "Session initialized for user \(target.userID) at \(target.serverURL.absoluteString)")
         account = target
         connection = nil
+        unsupportedServer = nil
+        isServerSupported = false
         // Events arrive off the main actor. Weak so the client's callback doesn't keep the store alive.
         client = ImmichClient(serverURL: target.serverURL, apiKey: apiKey, headers: headers, session: session) { [weak self] event in
             let store = self

@@ -250,6 +250,18 @@ nonisolated struct ServerVersion: Codable, Hashable, Comparable, Sendable, Custo
     /// First release with `PUT /assets/{id}/edits`, which saves a photo's rotation.
     static let rotationEdits = ServerVersion(major: 2, minor: 5, patch: 0)
 
+    /// The oldest release the app can be used with. Servers drop fields they don't know and still report success:
+    /// before 1.135 the album filter was one of them, so an album's deck would show the whole library, and before
+    /// 1.133 so was `visibility`, so archiving and locking did nothing.
+    static let minimum = ServerVersion(major: 1, minor: 135, patch: 0)
+
+    var isSupported: Bool { self >= Self.minimum }
+
+    /// Why a server this old can't be used.
+    var unsupportedMessage: String {
+        String(localized: "This server runs Immich \(description), but Immich Swipe needs \(Self.minimum.description) or newer. Older servers can show the wrong photos in an album and don't archive or lock photos correctly. Update your Immich server, then try again.")
+    }
+
     static func < (lhs: ServerVersion, rhs: ServerVersion) -> Bool {
         (lhs.major, lhs.minor, lhs.patch) < (rhs.major, rhs.minor, rhs.patch)
     }

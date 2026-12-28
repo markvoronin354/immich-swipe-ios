@@ -17,8 +17,10 @@ final class Navigator {
         path.append(SettingsRoute())
     }
 
-    /// Back to the first screen, for example when the account changes.
+    /// Back to the first screen, for example when the account changes. The account sheet goes with the screen
+    /// it was opened from, too early to say that it closed.
     func reset() {
         path = NavigationPath()
+        isShowingAccountSheet = false
     }
 }

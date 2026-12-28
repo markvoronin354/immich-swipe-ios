@@ -49,6 +49,8 @@ fork of [Minos2020/immich-swipe-android](https://github.com/Minos2020/immich-swi
 2. Enter an Immich API key ([create one in Immich under User Settings › API Keys](https://my.immich.app/user-settings?isOpen=api-keys)).
 3. Pick an album or collection and start sorting.
 
+Your server needs Immich 1.135 or newer. Saving photo rotations needs 2.5 or newer.
+
 ### 🔐 API key permissions
 
 Following the principle of least privilege, give the API key only these permissions:

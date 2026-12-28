@@ -7515,6 +7515,22 @@
         }
       }
     },
+    "Server Update Needed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Hay que actualizar el servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mise à jour du serveur requise"
+          }
+        }
+      }
+    },
     "Server URL" : {
       "localizations" : {
         "es" : {
@@ -8938,6 +8954,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Cela supprime de cet appareil tous les comptes enregistrés et toutes les clés d’API, et vous déconnecte. Votre serveur n’est pas modifié."
+          }
+        }
+      }
+    },
+    "This server runs Immich %@, but Immich Swipe needs %@ or newer. Older servers can show the wrong photos in an album and don't archive or lock photos correctly. Update your Immich server, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Este servidor usa Immich %@, pero Immich Swipe necesita la versión %@ o posterior. Los servidores más antiguos pueden mostrar fotos equivocadas en un álbum y no archivan ni bloquean las fotos correctamente. Actualiza tu servidor de Immich y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ce serveur utilise Immich %@, mais Immich Swipe nécessite la version %@ ou plus récente. Les serveurs plus anciens peuvent afficher les mauvaises photos dans un album et n’archivent ou ne verrouillent pas correctement les photos. Mettez à jour votre serveur Immich, puis réessayez."
           }
         }
       }
