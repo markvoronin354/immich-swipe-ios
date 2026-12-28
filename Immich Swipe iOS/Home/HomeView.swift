@@ -246,7 +246,8 @@ private struct HomeSection: View {
                 AlbumSelectionMark(isSelected: isSelected, isSelectable: canDelete)
                 AlbumRow(entry: entry, thumbnail: thumbnailRequest(for: entry))
             }
-            .foregroundStyle(.primary)
+            // Not `.primary`, which is the tint colour inside a button.
+            .foregroundStyle(Color.primary)
             .opacity(canDelete ? 1 : 0.4)
             .contentShape(.rect)
         }
@@ -283,6 +284,8 @@ private struct AlbumRow: View {
             if entry.progress.unsynced > 0 {
                 Text("\(entry.progress.unsynced, format: .number) to apply")
                     .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(.orange.opacity(0.18), in: .capsule)
@@ -301,9 +304,23 @@ private struct ProgressLine: View {
             Text("Nothing to sort")
         } else if let total = entry.assetCount {
             if entry.isCompleted {
-                Label("Completed · \(entry.decidedCount, format: .number) sorted", systemImage: "checkmark.circle.fill")
-                    .labelStyle(.titleAndIcon)
-                    .foregroundStyle(.green)
+                // Not a Label: in a List its icon takes the width of a row icon, which leaves a gap.
+                // Next to an "N to apply" badge there may only be room for the count; the tick says the rest.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .accessibilityHidden(true)
+                        Text("Completed · \(entry.decidedCount) sorted")
+                    }
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .accessibilityLabel("Completed")
+                        Text("\(entry.decidedCount) sorted", comment: "Home: under a completed album, how many of its photos were sorted. Shown after a tick when there's no room for “Completed · … sorted”.")
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    }
+                }
+                .foregroundStyle(.green)
             } else if entry.decidedCount > 0 {
                 Text("\(entry.decidedCount, format: .number) of \(total, format: .number) sorted")
             } else {

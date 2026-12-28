@@ -498,7 +498,7 @@ struct ActionButtonsSettingsView: View {
             Button("Cancel", role: .cancel) {}
             Button("Reset", role: .destructive, action: resetToDefaults)
         } message: {
-            Text("All action buttons will go back to their default positions, stacking and visibility.")
+            Text("All action buttons will go back to their default positions, stacking, size and visibility.")
         }
         .navigationTitle("Action Buttons")
         #if os(iOS)

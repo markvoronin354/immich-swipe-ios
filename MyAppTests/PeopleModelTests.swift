@@ -290,6 +290,27 @@ struct PeopleModelTests {
         #expect(!model.isLoadingPeople)
     }
 
+    @Test func peopleThatCantBeReadSaySoInThePickerEvenAfterAFaceFailure() async {
+        service.update {
+            $0.faces = .failure(refused("face.read"))
+            $0.people = .failure(refused("person.read"))
+        }
+        let model = PeopleModel(assetID: "a1", service: service)
+        await model.load()
+
+        #expect(model.failure == PeopleFailure(missingPermission: "face.read", duringLoad: true))
+        #expect(model.peopleFailure == PeopleFailure(missingPermission: "person.read", duringLoad: true))
+        #expect(!model.hasReadPeople, "so the picker doesn't offer to create a name that may exist")
+
+        service.update { $0.people = .success([ann]) }
+        await model.retryPeopleIfNeeded()
+        #expect(model.people == [ann] && model.hasReadPeople && model.peopleFailure == nil)
+
+        let calls = service.calls.count
+        await model.retryPeopleIfNeeded()
+        #expect(service.calls.count == calls, "read once is enough")
+    }
+
     @Test func aFailedStepStillReadsThePeopleBack() async {
         let cat = Person(id: "p9", name: "Cat")
         let model = await loaded()

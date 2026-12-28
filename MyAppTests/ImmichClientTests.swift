@@ -178,6 +178,15 @@ struct ImmichClientTests {
         #expect(events.all == [.authenticationFailed(status: 401)])
     }
 
+    @Test func aMissingPermissionIsNoConnectionTroubleButAnUnexplainedRefusalIs() async throws {
+        MockServer.reset(responses: [
+            (403, #"{"message":"Missing required permission: face.read","statusCode":403}"#),
+            (403, "<html>Forbidden</html>"),
+        ])
+        for _ in 0..<2 { _ = try? await client.getMyUser() }
+        #expect(events.all == [.online, .authenticationFailed(status: 403)])
+    }
+
     @Test func rotationUsesPutOrDeleteOnEdits() async throws {
         MockServer.reset()
         try await client.editAsset(id: "a1", rotation: 90)

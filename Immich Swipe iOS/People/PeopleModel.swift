@@ -66,6 +66,10 @@ final class PeopleModel {
     private var createdPeople: [Person] = []
     /// The faces were read, so an empty list means the photo has none.
     private(set) var hasReadFaces = false
+    /// The people were read, so a name that isn't in the list is really a new one.
+    private(set) var hasReadPeople = false
+    /// Why the people couldn't be read, for the picker. Kept apart from `failure`, which shows only the first one.
+    private(set) var peopleFailure: PeopleFailure?
     /// Named people first, A to Z, then the unnamed ones, which Immich finds by the hundred.
     private(set) var people: [Person] = []
     var selectedFaceID: String?
@@ -92,15 +96,29 @@ final class PeopleModel {
         }
         isLoading = false
 
-        let people = await loadedPeople
+        finishLoadingPeople(await loadedPeople)
+        if let peopleFailure { failure = failure ?? peopleFailure }
+    }
+
+    /// Reads the people again if they couldn't be read before. The picker does so each time it opens.
+    func retryPeopleIfNeeded() async {
+        guard !isLoadingPeople, !hasReadPeople else { return }
+        isLoadingPeople = true
+        peopleFailure = nil
+        let service = service
+        finishLoadingPeople(await Self.catching { try await service.getAllPeople() })
+    }
+
+    private func finishLoadingPeople(_ people: Result<[Person], any Error>) {
         // A change that read the people again in the meantime has the newer list.
         guard isLoadingPeople else { return }
         isLoadingPeople = false
         switch people {
         case .success(let people):
+            hasReadPeople = true
             self.people = Self.sortedForPicker(people + createdPeople.filter { created in !people.contains { $0.id == created.id } })
         case .failure(let error) where !(error is CancellationError):
-            failure = failure ?? PeopleFailure(error, needing: "person.read", duringLoad: true)
+            peopleFailure = PeopleFailure(error, needing: "person.read", duringLoad: true)
         case .failure:
             break
         }
@@ -192,6 +210,8 @@ final class PeopleModel {
         if reloadPeople, let people = try? await service.getAllPeople() {
             self.people = Self.sortedForPicker(people)
             isLoadingPeople = false
+            hasReadPeople = true
+            peopleFailure = nil
         }
         if let selectedFaceID, !faces.contains(where: { $0.id == selectedFaceID }) {
             self.selectedFaceID = nil

@@ -269,7 +269,6 @@ private struct AlbumRow: View {
         Button(action: action) {
             HStack {
                 Text(album.albumName)
-                    .foregroundStyle(.primary)
                 Spacer()
                 Text(album.assetCount, format: .number)
                     .foregroundStyle(.secondary)
@@ -288,6 +287,8 @@ private struct AlbumRow: View {
                 }
                 .frame(width: 24)
             }
+            // Not `.primary`, which is the tint colour inside a button.
+            .foregroundStyle(Color.primary)
         }
     }
 }
@@ -308,7 +309,7 @@ private struct DecisionRow: View {
                     .background(.tint, in: .rect(cornerRadius: 8))
                 Text(title)
                     .fontWeight(.semibold)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.primary)
                     .lineLimit(1)
                 Spacer()
                 Image(systemName: "chevron.right")

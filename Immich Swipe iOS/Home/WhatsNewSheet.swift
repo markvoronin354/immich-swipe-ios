@@ -34,9 +34,8 @@ struct WhatsNewSheet: View {
                         .tag(notes.version)
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: pages.count > 1 ? .always : .never))
-            // The dots get their own backing, so they show on the light sheet too.
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
+            // The system's dots are white, which hides the current one on the light sheet, and they cover the notes.
+            .tabViewStyle(.page(indexDisplayMode: .never))
             .safeAreaBar(edge: .bottom) { buttons }
             .navigationTitle(Text("What's New", comment: "Title of the sheet with the release notes."))
             #if os(iOS)
@@ -54,6 +53,10 @@ struct WhatsNewSheet: View {
 
     private var buttons: some View {
         VStack(spacing: 4) {
+            if pages.count > 1 {
+                PageDots(versions: pages.map(\.version), page: $page)
+                    .padding(.bottom, 8)
+            }
             Button { dismiss() } label: {
                 Text("Got It", comment: "What's New: the button that closes the sheet.")
                     .font(.headline)
@@ -83,6 +86,30 @@ struct WhatsNewSheet: View {
     }
 }
 
+/// Which page is showing. VoiceOver changes the page by swiping up or down on it, as on the system's dots.
+private struct PageDots: View {
+    let versions: [String]
+    @Binding var page: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(versions, id: \.self) { version in
+                Circle()
+                    .fill(version == page ? Color.primary : Color.secondary.opacity(0.35))
+                    .frame(width: 8, height: 8)
+            }
+        }
+        .animation(.snappy, value: page)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Version \(page)", comment: "What's New: the version whose notes a page shows."))
+        .accessibilityAdjustableAction { direction in
+            guard let index = versions.firstIndex(of: page) else { return }
+            let next = direction == .increment ? index + 1 : index - 1
+            if versions.indices.contains(next) { withAnimation { page = versions[next] } }
+        }
+    }
+}
+
 /// The notes of one release. They scroll when they don’t fit.
 private struct ReleasePage: View {
     let notes: ReleaseNotes
@@ -100,8 +127,7 @@ private struct ReleasePage: View {
             }
             .padding(.horizontal, 24)
             .padding(.top, 8)
-            // Room for the page dots.
-            .padding(.bottom, 44)
+            .padding(.bottom, 16)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }

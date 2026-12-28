@@ -372,6 +372,59 @@
         }
       }
     },
+    "%lld sorted" : {
+      "comment" : "Home: under a completed album, how many of its photos were sorted. Shown after a tick when there's no room for “Completed · … sorted”.",
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ordenados"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ordenado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ordenados"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld triés"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld trié"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld triés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld left" : {
       "localizations" : {
         "en" : {
@@ -1586,18 +1639,18 @@
         }
       }
     },
-    "All action buttons will go back to their default positions, stacking and visibility." : {
+    "All action buttons will go back to their default positions, stacking, size and visibility." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Todos los botones de acción volverán a su posición, disposición y visibilidad predeterminadas."
+            "value" : "Todos los botones de acción volverán a su posición, disposición, tamaño y visibilidad predeterminados."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Tous les boutons d’action reviendront à leur position, disposition et visibilité par défaut."
+            "value" : "Tous les boutons d’action reviendront à leur position, disposition, taille et visibilité par défaut."
           }
         }
       }
@@ -2676,18 +2729,54 @@
         }
       }
     },
-    "Completed · %@ sorted" : {
+    "Completed · %lld sorted" : {
       "localizations" : {
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completado · %@ ordenados"
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Completado · %lld ordenados"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Completado · %lld ordenado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Completado · %lld ordenados"
+                }
+              }
+            }
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminé · %@ triés"
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Terminé · %lld triés"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Terminé · %lld trié"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Terminé · %lld triés"
+                }
+              }
+            }
           }
         }
       }
@@ -2978,6 +3067,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger les visages. Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
+    "Couldn't load the people. Check your connection and try again." : {
+      "comment" : "People editor's person picker: shown when the list of people couldn't be read.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar las personas. Comprueba tu conexión e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les personnes. Vérifiez votre connexion et réessayez."
           }
         }
       }

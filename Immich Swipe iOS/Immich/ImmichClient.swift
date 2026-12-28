@@ -446,7 +446,8 @@ nonisolated struct ImmichClient: Sendable {
             do {
                 let (data, response) = try await session.data(for: request, delegate: APIKeyRedirectGuard.shared)
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-                report(status: status)
+                let message = (200..<300).contains(status) ? nil : Self.serverMessage(in: data)
+                report(status: status, lacksPermission: ImmichError.http(status: status, message: message).missingPermission != nil)
                 Self.log(status: status, on: urlPath)
 
                 if replaySafe, attempt < retry.maxAttempts, RetryPolicy.retryableStatuses.contains(status) {
@@ -456,7 +457,7 @@ nonisolated struct ImmichClient: Sendable {
                     continue
                 }
                 guard (200..<300).contains(status) else {
-                    throw ImmichError.http(status: status, message: Self.serverMessage(in: data))
+                    throw ImmichError.http(status: status, message: message)
                 }
                 return data
             } catch let error as URLError where error.code == .cancelled && Task.isCancelled {
@@ -493,10 +494,13 @@ nonisolated struct ImmichClient: Sendable {
         AppLog.d("Retrofit", "Request \(method.rawValue) \(urlPath) failed (\(reason)). Retrying \(attempt + 1)/\(retry.maxAttempts) in \(milliseconds)ms")
     }
 
-    private func report(status: Int) {
+    /// A key without some permission, often one that's optional, is no trouble with the connection: the server
+    /// answered and knows the key.
+    private func report(status: Int, lacksPermission: Bool) {
         guard let onEvent else { return }
         switch status {
         case 200..<300: onEvent(.online)
+        case 403 where lacksPermission: onEvent(.online)
         case 401, 403: onEvent(.authenticationFailed(status: status))
         case 502, 503, 504: onEvent(.serverUnavailable(status: status))
         case 500...: onEvent(.serverError(status: status))

@@ -432,7 +432,8 @@ struct PersonAvatar: View {
                         .resizable()
                         .scaledToFit()
                         .padding(size * 0.2)
-                        .foregroundStyle(.secondary)
+                        // Not `.secondary`, which is a shade of the tint colour inside the picker's buttons.
+                        .foregroundStyle(Color.secondary)
                 }
             }
             .frame(width: size, height: size)
@@ -562,7 +563,7 @@ private struct SelectedFacePanel: View {
 // MARK: - Person picker
 
 /// Picks a person from the list, or makes one from what was typed in the search field (Android's
-/// `PersonPickerDialog`). "Create" waits for the list, or a name already taken could be made a second time.
+/// `PersonPickerDialog`). "Create" needs the list, or a name already taken could be made a second time.
 struct PersonPickerSheet: View {
     enum Choice {
         case person(Person)
@@ -584,7 +585,7 @@ struct PersonPickerSheet: View {
     }
 
     private var canCreate: Bool {
-        !model.isLoadingPeople && !trimmed.isEmpty
+        model.hasReadPeople && !trimmed.isEmpty
             && !model.people.contains { $0.displayName?.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(trimmed) == .orderedSame }
     }
 
@@ -594,6 +595,17 @@ struct PersonPickerSheet: View {
                 if model.isLoadingPeople {
                     ProgressView()
                         .frame(maxWidth: .infinity)
+                } else if let failure = model.peopleFailure {
+                    Label {
+                        if failure.missingPermission != nil {
+                            Text(failure.message)
+                        } else {
+                            Text("Couldn't load the people. Check your connection and try again.", comment: "People editor's person picker: shown when the list of people couldn't be read.")
+                        }
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                    }
                 }
                 if canCreate {
                     Button {
@@ -615,9 +627,9 @@ struct PersonPickerSheet: View {
                             PersonAvatar(request: avatar(person.id), size: 44)
                             Group {
                                 if let name = person.displayName {
-                                    Text(name).foregroundStyle(.primary)
+                                    Text(name).foregroundStyle(Color.primary)
                                 } else {
-                                    unnamedText().foregroundStyle(.secondary)
+                                    unnamedText().foregroundStyle(Color.secondary)
                                 }
                             }
                             .lineLimit(1)
@@ -629,6 +641,7 @@ struct PersonPickerSheet: View {
             .onSubmit(of: .search) {
                 if canCreate && filtered.isEmpty { choose(.newPerson(name: trimmed)) }
             }
+            .task { await model.retryPeopleIfNeeded() }
             .navigationTitle(Text("Choose a Person", comment: "Title of the people editor's person picker."))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

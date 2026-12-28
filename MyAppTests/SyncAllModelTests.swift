@@ -111,6 +111,7 @@ struct SyncAllModelTests {
 
         #expect(result == SyncAllModel.Result(succeeded: true, changedServer: true))
         #expect(model.plan == nil && model.failedOutcome == nil, "the sheet can close")
+        #expect(model.sentPlan?.delete.map(\.id) == ["a"] && !model.canSync, "still listed while it closes, but not to send again")
         #expect(writes.map { "\($0.method) \($0.path)" } == [
             "PATCH /api/assets", "DELETE /api/assets", "PATCH /api/assets", "PATCH /api/assets", "PUT /api/assets/f/edits",
         ])

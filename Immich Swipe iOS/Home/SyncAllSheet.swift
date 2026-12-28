@@ -44,7 +44,7 @@ struct SyncAllSheet: View {
         NavigationStack {
             List {
                 Section {
-                    if let plan = model.plan {
+                    if let plan = model.plan ?? model.sentPlan {
                         PlanLines(plan: plan)
                     } else if let error = model.prepareError {
                         Label("Couldn't read the changes waiting to be sent.", systemImage: "exclamationmark.triangle")
@@ -75,7 +75,7 @@ struct SyncAllSheet: View {
                 } header: {
                     Text("Apply to Server")
                 } footer: {
-                    if !(model.plan?.delete.isEmpty ?? true) {
+                    if !((model.plan ?? model.sentPlan)?.delete.isEmpty ?? true) {
                         Text("Deleted photos go to the Immich trash, which keeps them for 30 days by default, so you can still restore them.")
                     }
                 }
@@ -124,7 +124,7 @@ struct SyncAllSheet: View {
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint((model.plan?.delete.isEmpty ?? true) ? .accentColor : .red)
+        .tint(((model.plan ?? model.sentPlan)?.delete.isEmpty ?? true) ? .accentColor : .red)
         .disabled(!model.canSync)
         .padding(.horizontal)
         .padding(.vertical, 8)

@@ -23,6 +23,8 @@ final class SyncAllModel {
     /// Set when what's waiting changed between listing and sending (a deck's apply finished, say). The new list
     /// is shown and nothing is sent until the user taps again.
     private(set) var planChanged = false
+    /// What a run that succeeded has sent, still listed while the sheet closes.
+    private(set) var sentPlan: ApplyPlan?
     /// Applies started in decks and not finished yet. They carry on after the deck closes and send the same
     /// decisions, so "Sync all" waits for them.
     private(set) var deckApplies = 0
@@ -72,6 +74,7 @@ final class SyncAllModel {
         do {
             let prepared = try await makePlan()
             plan = prepared.plan
+            sentPlan = nil
             uncheckedRotations = prepared.uncheckedRotations
             prepareError = nil
         } catch {
@@ -85,6 +88,7 @@ final class SyncAllModel {
     func reset() {
         guard !isSyncing else { return }
         plan = nil
+        sentPlan = nil
         failedOutcome = nil
         prepareError = nil
         uncheckedRotations = 0
@@ -190,6 +194,7 @@ final class SyncAllModel {
             failedOutcome = outcome
             await prepare()
         } else {
+            sentPlan = plan
             self.plan = nil
         }
 
