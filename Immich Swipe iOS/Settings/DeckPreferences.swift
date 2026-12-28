@@ -27,6 +27,8 @@ struct DeckPreferences: DynamicProperty {
     @AppStorage(Setting.Key.keepFullResolution) var keepFullResolution = Setting.Default.keepFullResolution
     @AppStorage(Setting.Key.showInfoButton) var showInfoButton = Setting.Default.showInfoButton
     @AppStorage(Setting.Key.infoPosition) var infoPosition = Setting.Default.infoPosition
+    @AppStorage(Setting.Key.showPeopleButton) var showPeopleButton = Setting.Default.showPeopleButton
+    @AppStorage(Setting.Key.peoplePosition) var peoplePosition = Setting.Default.peoplePosition
 
     @AppStorage(Setting.Key.showFavoriteButton) var showFavoriteButton = Setting.Default.showFavoriteButton
     @AppStorage(Setting.Key.showArchiveButton) var showArchiveButton = Setting.Default.showArchiveButton
@@ -55,10 +57,12 @@ struct DeckPreferences: DynamicProperty {
             show: [
                 .fullscreen: showFullscreenButton, .info: showInfoButton, .rotate: showRotateButton, .immich: showImmichButton,
                 .mute: showMuteButton, .download: showDownloadButton, .share: showShareButton, .fullResolution: showFullResolutionButton,
+                .people: showPeopleButton,
             ],
             position: [
                 .fullscreen: fullscreenPosition, .info: infoPosition, .rotate: rotatePosition, .immich: immichPosition,
                 .mute: mutePosition, .download: downloadPosition, .share: sharePosition, .fullResolution: fullResolutionPosition,
+                .people: peoplePosition,
             ],
             orientation: stackOrientation,
             style: stackStyle,

@@ -188,3 +188,30 @@ nonisolated struct RotateEditRequest: Encodable, Sendable {
         edits = [Edit(parameters: .init(angle: angle))]
     }
 }
+
+/// Body for `POST /people` and `PUT /people/{id}`.
+nonisolated struct PersonRequest: Encodable, Sendable {
+    var name: String
+}
+
+/// Body for `PUT /faces/{personId}`: the face to give to the person named in the URL.
+nonisolated struct ReassignFaceRequest: Encodable, Sendable {
+    var id: String
+}
+
+/// Body for `DELETE /faces/{id}`. False hides the face for good, so a rescan doesn't find it again.
+nonisolated struct DeleteFaceRequest: Encodable, Sendable {
+    var force: Bool
+}
+
+/// Body for `POST /faces`: a face drawn by hand. The box is in the `imageWidth` x `imageHeight` pixel space.
+nonisolated struct CreateFaceRequest: Encodable, Hashable, Sendable {
+    var assetId: String
+    var personId: String
+    var imageWidth: Int
+    var imageHeight: Int
+    var x: Int
+    var y: Int
+    var width: Int
+    var height: Int
+}

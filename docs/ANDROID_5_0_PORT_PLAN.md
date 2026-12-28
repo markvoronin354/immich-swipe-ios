@@ -263,17 +263,51 @@ Known gaps, both minor:
 
 ## Phase 5: large feature
 
-### 5.1 People management (b2bc2b9, 0930a41, 8c2fe29, d93bcdb, 87fa5b3)
-- [ ] `Immich/ImmichClient.swift`, `Requests.swift`, `Models.swift`: people and faces calls (list people;
-  an asset's faces; assign, rename, create; remove a face).
-- [ ] A new `People/PeopleSheet.swift` and model: show the faces before the people list loads, draw face
-  boxes over the edited picture, and a labelled pill for drawing a new face.
-- [ ] A People button on the card, off by default (`Settings.swift`, `InteractionsSettingsView.swift`,
-  `SwipeCard.swift`).
-- [ ] Match the app's sheets: a rounded card, the shared header, a capped photo height, tonal notes for
-  hints and errors.
-- [ ] Add Face (All), `person.read`, `person.create` and `person.update` (to manage people) to the optional
-  permissions on login and in the README (from 3.3).
+### 5.1 People management (b2bc2b9, 0930a41, 8c2fe29, d93bcdb, 87fa5b3). Done
+- [x] `Immich/ImmichClient.swift`, `Requests.swift`, `Models.swift`: `getFaces(assetID:)` (GET `/faces?id=`),
+  `getAllPeople()` (GET `/people`, 500 a page, hidden people left out, until `hasNextPage` is false or a page is
+  empty), `createPerson`, `renamePerson` (names trimmed), `assignFace` (PUT `/faces/{personId}` with the face's id
+  in the body, as the server and Immich's web app read it), `deleteFace` (DELETE with `force: false`, so a rescan
+  doesn't find it again) and `createFace` (POST `/faces`), logged under Android's "PeopleRepository" tag.
+  `Person`, `AssetFace` (its box as fractions of its picture) and `.personThumbnail` for avatars.
+- [x] `People/PeopleModel.swift` (`@Observable`, one per sheet, so a new photo always starts over) behind a
+  `PeopleService` protocol, as Android's view model sits on `PeopleRepository`. Faces and people load together;
+  the faces show as soon as they're in, and a people list a change already read again isn't overwritten. A
+  change reads the faces back (and the people after creating or renaming one); a person that couldn't be
+  created isn't given the face, but joins the picker straight away (a people list read before it existed
+  keeps it), and the people are read back even when a later step fails, so "Create" isn't offered for the name
+  again. Faces that can't be read back after a change show an error rather than staying silently out of date.
+  Named people first, A to Z. A drawn face goes out in the existing faces' pixel space (faces without a picture
+  size are skipped), else the loaded picture's, at least 1 px each way.
+- [x] `People/PeopleSheet.swift`: the server's edited preview (`edited=true`, as everywhere in the app), so the
+  boxes land on the faces of a rotated photo. The photo is framed with rounded corners and capped at 55% of the
+  sheet's height. Boxes: accent and thicker when selected, white for named faces with the name under the box,
+  dashed for unnamed ones (so it doesn't rest on colour alone). A tap on a box or on a face chip under the photo
+  selects it (on iOS a second tap on the box deselects it); the panel then has the name field (Return or the
+  tick saves), "Assign Person" and "Remove Face" (with an alert). "Add a Face" is a labelled capsule under the
+  photo, filled while drawing, disabled while the faces load; a drag of at least 3% each way opens the person
+  picker. The picker sheet has search, a spinner until the people are in, and "Create “name”" only then and
+  only for a name not taken.
+- [x] Matches the app's sheets: a `NavigationStack` with the inline title and the Close (xmark) button the other
+  sheets use, Escape closes it on the Mac (and Cancel closes the picker). Hints, the empty state and errors are
+  tonal rounded notes; the error has a close button. Close and swipe-down wait for a change under way, and
+  scrolling is off while drawing so a drag draws. A drag with the mouse draws too.
+- [x] A refusal names the missing permission ("Your API key is missing the face.update permission."). iOS
+  difference: a 403 that doesn't name one falls back to the permission the refused call needs (`face.read`,
+  `person.read`, `person.create`, `person.update`, `face.update`, `face.delete`, `face.create`), as album deletion
+  does; other errors say to check the connection, with a load-specific line, and "No faces detected" doesn't show
+  when the faces couldn't be read.
+- [x] VoiceOver: each box is a button named after its person ("Unnamed" otherwise) with a hint and the selected
+  trait; while drawing, the photo says how to draw and offers "Add a Face in the Middle", since VoiceOver can't
+  drag a box. At accessibility text sizes the two buttons stack.
+- [x] A People card button (`face.smiling`), off by default and top left (`show_people_icon`, `people_icon_pos`,
+  as on Android), last when it shares a corner, in Settings › Action Buttons with the others and reset with
+  them. Shown on videos too. Android's `MetadataPanel` People row is ported as a "People · View and Edit" row in
+  the details panel, under Albums, which opens the same sheet.
+- [x] Face (All), `person.read`, `person.create` and `person.update` (to manage people) are under "Optional:" on
+  login and in the README (with the face permissions spelled out, and a feature line). es/fr strings added, with
+  translator comments. A People note in the 1.2 "What's new" (off by default, turned on in Action Buttons).
+  Tests in `MyAppTests/PeopleClientTests.swift`, `PeopleModelTests.swift` and `SettingsTests`.
 
 ---
 

@@ -24,6 +24,11 @@ extension ReleaseNotes {
                 text: LocalizedStringResource("See which albums a photo is already in, and add it to them or take it out.", comment: "What's new in 1.2: text of a note.")
             ),
             NewsItem(
+                systemImage: "face.smiling",
+                title: LocalizedStringResource("People on your photos", comment: "What's new in 1.2: title of a note."),
+                text: LocalizedStringResource("See the faces Immich found, name them, draw one it missed or remove a wrong one, from the details panel. A People button for the card is off by default; turn it on in Action Buttons.", comment: "What's new in 1.2: text of a note.")
+            ),
+            NewsItem(
                 systemImage: "party.popper",
                 title: LocalizedStringResource("Finish an album in style", comment: "What's new in 1.2: title of a note."),
                 text: LocalizedStringResource("Confetti and a fan of the photos you kept, with what you deleted and the space you freed.", comment: "What's new in 1.2: text of a note.")

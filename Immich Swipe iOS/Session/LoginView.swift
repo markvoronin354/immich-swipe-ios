@@ -185,6 +185,7 @@ struct LoginView: View {
             Optional:
             • album.delete (to delete albums)
             • albumAsset.delete (to remove photos from albums)
+            • Face (All), person.read, person.create and person.update (to manage people)
             5. Click Create, then copy and paste the key here.
             """)
         }

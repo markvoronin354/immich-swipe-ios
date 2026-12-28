@@ -35,6 +35,7 @@ fork of [Minos2020/immich-swipe-android](https://github.com/Minos2020/immich-swi
 - **🗂️ Album Picker**: Ticks the albums a photo is already in; tap one to take the photo out, or another to add it, and change several before tapping Done.
 - **👯 Duplicates Finder & Cleanup**: Find and resolve duplicate photo clusters with side-by-side comparison, zoom and video playback.
 - **📁 Collections**: Sort special groups such as **All**, **Orphans** (photos not in any album) and **Duplicates**.
+- **🧑‍🤝‍🧑 People**: See the faces Immich found on a photo, give a face to a person (or a new one), rename people, draw a face Immich missed, or remove a wrong one. Open it from the details panel, or from an optional card button.
 - **📊 Usage Statistics**: See your progress and a breakdown of your decisions.
 - **🛡️ Review Mode**: Check every decision and the estimated space you'll reclaim before applying changes to Immich.
 - **⚙️ Customizable Actions**: Configure action buttons, swipe gestures, haptics, auto-advance and video autoplay.
@@ -71,6 +72,7 @@ Optional permissions, needed only for the feature named:
 
 - `album.delete`: deleting albums from the home screen.
 - `albumAsset.delete`: removing a photo from an album in the add-to-album picker.
+- Face (All) (`face.read`, `face.create`, `face.update`, `face.delete`), `person.read`, `person.create` and `person.update`: managing people (details panel › People, or the optional People card button). Viewing the faces alone needs only `face.read` and `person.read`.
 
 ## 🛠️ Build
 

@@ -107,6 +107,8 @@ struct SwipeCardActions {
     /// Set only on the top card, which is the only one with a LIVE pill.
     var showsLivePill = false
     var toggleLivePhoto: () -> Void = {}
+    /// Opens the people editor for the photo (Android's `onEditPeople`).
+    var editPeople: () -> Void = {}
 }
 
 /// The preview, the original over it when asked for, and the playing video over both, all turned in
@@ -479,6 +481,8 @@ private struct CornerButtons: View {
                 isBusy: actions.isLoadingFullResolution,
                 action: actions.toggleFullResolution
             )
+        case .people:
+            CardIconButton(title: "People", systemImage: CardButton.people.symbol, action: actions.editPeople)
         }
     }
 }
@@ -722,6 +726,8 @@ struct MetadataPanel: View {
     /// Sets the star rating. With it the rating row is always there and its stars can be tapped; without it
     /// the row only shows a rating the photo already has.
     var onRate: ((Int) -> Void)?
+    /// Opens the people editor. Without it there's no People row.
+    var onEditPeople: (() -> Void)?
     let onClose: () -> Void
     /// Sends the new description to the server; throws when it couldn't be saved.
     let saveDescription: (String) async throws -> Void
@@ -806,6 +812,10 @@ struct MetadataPanel: View {
             if showsAlbums {
                 Divider().padding(.leading, 36)
                 MetadataRow(title: "Albums", systemImage: "rectangle.stack", value: albums)
+            }
+            if let onEditPeople {
+                Divider().padding(.leading, 36)
+                PeopleDetailsRow(action: onEditPeople)
             }
         }
     }

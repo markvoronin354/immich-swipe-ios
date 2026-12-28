@@ -260,6 +260,57 @@ nonisolated struct DuplicateGroup: Codable, Hashable, Sendable {
     var assets: [Asset]
 }
 
+/// A person Immich recognised, or one made by hand (`PersonResponseDto`). An unnamed person has an empty name.
+nonisolated struct Person: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    var name: String?
+
+    /// The name, or nil when it's missing or blank, as for the people Immich finds by itself.
+    var displayName: String? {
+        guard let name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return name
+    }
+}
+
+/// A face on an asset (`AssetFaceResponseDto` of `GET /faces`). The box corners are pixels of an
+/// `imageWidth` x `imageHeight` picture: the edited asset's, so the box fits the edited preview.
+nonisolated struct AssetFace: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    var imageWidth: Int
+    var imageHeight: Int
+    var boundingBoxX1: Int
+    var boundingBoxY1: Int
+    var boundingBoxX2: Int
+    var boundingBoxY2: Int
+    var person: Person?
+
+    /// The box as fractions (0 to 1) of the picture.
+    var box: FaceBox {
+        let width = Double(max(imageWidth, 1))
+        let height = Double(max(imageHeight, 1))
+        return FaceBox(
+            left: Double(boundingBoxX1) / width,
+            top: Double(boundingBoxY1) / height,
+            right: Double(boundingBoxX2) / width,
+            bottom: Double(boundingBoxY2) / height
+        )
+    }
+}
+
+/// A rectangle as fractions (0 to 1) of the picture it's drawn on (Android's `NormBox`).
+nonisolated struct FaceBox: Hashable, Sendable {
+    var left: Double
+    var top: Double
+    var right: Double
+    var bottom: Double
+}
+
+/// One page of `GET /people`. Both stay optional: a server that leaves them out ends the paging.
+nonisolated struct PeoplePage: Decodable, Sendable {
+    var people: [Person]?
+    var hasNextPage: Bool?
+}
+
 nonisolated struct BulkIDResult: Codable, Hashable, Sendable {
     var id: String
     var success: Bool

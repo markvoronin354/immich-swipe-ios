@@ -202,6 +202,8 @@ nonisolated enum Setting {
         static let keepFullResolution = "keep_full_resolution"
         static let showInfoButton = "show_info_icon"
         static let infoPosition = "info_icon_pos"
+        static let showPeopleButton = "show_people_icon"
+        static let peoplePosition = "people_icon_pos"
 
         static let showFavoriteButton = "show_favorite"
         static let showArchiveButton = "show_archive"
@@ -263,6 +265,10 @@ nonisolated enum Setting {
         static let keepFullResolution = false
         static let showInfoButton = false
         static let infoPosition = IconPosition.bottomLeft
+        /// Off, as on Android: the face and person permissions are optional, so most keys lack them and the
+        /// button would only show a permission error. The details panel's People row still leads there.
+        static let showPeopleButton = false
+        static let peoplePosition = IconPosition.topLeft
 
         static let showFavoriteButton = true
         static let showArchiveButton = true
@@ -355,8 +361,9 @@ nonisolated enum SortingBarButton: String, CaseIterable, Sendable {
 /// One of the round buttons that can sit in a corner of the card.
 /// The declaration order is the order buttons stack in when they share a corner.
 nonisolated enum CardButton: CaseIterable, Hashable, Sendable {
-    /// Info opens the details panel, after Fullscreen as on Android (`ActionButtonsOverlay.kt`).
-    case fullscreen, info, rotate, immich, mute, download, share, fullResolution
+    /// Info opens the details panel, after Fullscreen as on Android (`ActionButtonsOverlay.kt`). People opens
+    /// the people editor, last as on Android.
+    case fullscreen, info, rotate, immich, mute, download, share, fullResolution, people
 }
 
 /// The size of the card's buttons, in percent of their normal size (Android's `ActionButtonSize`).
@@ -389,6 +396,7 @@ nonisolated struct CardButtonLayout: Equatable, Sendable {
             .download: Setting.Default.showDownloadButton,
             .share: Setting.Default.showShareButton,
             .fullResolution: Setting.Default.showFullResolutionButton,
+            .people: Setting.Default.showPeopleButton,
         ],
         position: [
             .fullscreen: Setting.Default.fullscreenPosition,
@@ -399,6 +407,7 @@ nonisolated struct CardButtonLayout: Equatable, Sendable {
             .download: Setting.Default.downloadPosition,
             .share: Setting.Default.sharePosition,
             .fullResolution: Setting.Default.fullResolutionPosition,
+            .people: Setting.Default.peoplePosition,
         ],
         orientation: Setting.Default.stackOrientation
     )

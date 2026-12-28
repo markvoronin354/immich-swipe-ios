@@ -396,6 +396,8 @@ struct ActionButtonsSettingsView: View {
     @AppStorage(Setting.Key.keepFullResolution) private var keepFullResolution = Setting.Default.keepFullResolution
     @AppStorage(Setting.Key.showInfoButton) private var showInfo = Setting.Default.showInfoButton
     @AppStorage(Setting.Key.infoPosition) private var infoPosition = Setting.Default.infoPosition
+    @AppStorage(Setting.Key.showPeopleButton) private var showPeople = Setting.Default.showPeopleButton
+    @AppStorage(Setting.Key.peoplePosition) private var peoplePosition = Setting.Default.peoplePosition
     @AppStorage(Setting.Key.actionButtonSize) private var buttonSize = Setting.Default.actionButtonSize
     @AppStorage(Setting.Key.buttonVisibility) private var buttonVisibility = Setting.Default.buttonVisibility
     @State private var isConfirmingReset = false
@@ -405,10 +407,12 @@ struct ActionButtonsSettingsView: View {
             show: [
                 .fullscreen: showFullscreen, .info: showInfo, .rotate: showRotate, .immich: showImmich,
                 .mute: showMute, .download: showDownload, .share: showShare, .fullResolution: showFullResolution,
+                .people: showPeople,
             ],
             position: [
                 .fullscreen: fullscreenPosition, .info: infoPosition, .rotate: rotatePosition, .immich: immichPosition,
                 .mute: mutePosition, .download: downloadPosition, .share: sharePosition, .fullResolution: fullResolutionPosition,
+                .people: peoplePosition,
             ],
             orientation: orientation,
             style: style,
@@ -477,6 +481,11 @@ struct ActionButtonsSettingsView: View {
             } footer: {
                 Text("Loads the original instead of a preview. Only appears on photos, and uses more data.")
             }
+            ButtonSection(title: "People", systemImage: CardButton.people.symbol, show: $showPeople, position: $peoplePosition) {
+                EmptyView()
+            } footer: {
+                Text("Shows the faces on the photo, to name people, add a face or remove one. Needs the optional face and person permissions on your API key.", comment: "Settings, Action Buttons: footer of the People button's section.")
+            }
 
             Section {
                 Button("Reset to defaults", systemImage: "arrow.counterclockwise") {
@@ -506,6 +515,7 @@ struct ActionButtonsSettingsView: View {
         showDownload = Setting.Default.showDownloadButton
         showShare = Setting.Default.showShareButton
         showFullResolution = Setting.Default.showFullResolutionButton
+        showPeople = Setting.Default.showPeopleButton
         fullscreenPosition = Setting.Default.fullscreenPosition
         infoPosition = Setting.Default.infoPosition
         rotatePosition = Setting.Default.rotatePosition
@@ -514,6 +524,7 @@ struct ActionButtonsSettingsView: View {
         downloadPosition = Setting.Default.downloadPosition
         sharePosition = Setting.Default.sharePosition
         fullResolutionPosition = Setting.Default.fullResolutionPosition
+        peoplePosition = Setting.Default.peoplePosition
         orientation = Setting.Default.stackOrientation
         style = Setting.Default.stackStyle
         openMode = Setting.Default.immichOpenMode
@@ -720,6 +731,7 @@ extension CardButton {
         case .download: "arrow.down.to.line"
         case .share: "square.and.arrow.up"
         case .fullResolution: CardGlyph.hd
+        case .people: "face.smiling"
         }
     }
 }

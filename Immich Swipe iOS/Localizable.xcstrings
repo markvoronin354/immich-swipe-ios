@@ -1020,18 +1020,18 @@
         }
       }
     },
-    "1. Open your Immich Web Interface (creating keys is not supported in the mobile app).\n2. Go to Account Settings > API Keys.\n3. Click \"New API Key\" and name it \"Immich Swipe\".\n4. Under Permissions, select:\n• Asset (All)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nOptional:\n• album.delete (to delete albums)\n• albumAsset.delete (to remove photos from albums)\n5. Click Create, then copy and paste the key here." : {
+    "1. Open your Immich Web Interface (creating keys is not supported in the mobile app).\n2. Go to Account Settings > API Keys.\n3. Click \"New API Key\" and name it \"Immich Swipe\".\n4. Under Permissions, select:\n• Asset (All)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nOptional:\n• album.delete (to delete albums)\n• albumAsset.delete (to remove photos from albums)\n• Face (All), person.read, person.create and person.update (to manage people)\n5. Click Create, then copy and paste the key here." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "1. Abre la interfaz web de Immich (no se puede en la app móvil).\n2. Ve a Ajustes de la cuenta > Claves de API.\n3. Haz clic en “Nueva clave de API” y nómbrala “Immich Swipe”.\n4. En Permisos, selecciona:\n• Asset (Todos)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nOpcional:\n• album.delete (para eliminar álbumes)\n• albumAsset.delete (para quitar fotos de los álbumes)\n5. Haz clic en Crear, copia la clave y pégala aquí."
+            "value" : "1. Abre la interfaz web de Immich (no se puede en la app móvil).\n2. Ve a Ajustes de la cuenta > Claves de API.\n3. Haz clic en “Nueva clave de API” y nómbrala “Immich Swipe”.\n4. En Permisos, selecciona:\n• Asset (Todos)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nOpcional:\n• album.delete (para eliminar álbumes)\n• albumAsset.delete (para quitar fotos de los álbumes)\n• Face (Todos), person.read, person.create y person.update (para gestionar personas)\n5. Haz clic en Crear, copia la clave y pégala aquí."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "1. Ouvrez l’interface web Immich (impossible via l’application mobile).\n2. Allez dans Paramètres du compte > Clés d’API.\n3. Cliquez sur « Nouvelle clé d’API » et nommez-la « Immich Swipe ».\n4. Dans les permissions, sélectionnez :\n• Asset (Tous)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nFacultatif :\n• album.delete (pour supprimer des albums)\n• albumAsset.delete (pour retirer des photos des albums)\n5. Cliquez sur Créer, puis copiez et collez la clé ici."
+            "value" : "1. Ouvrez l’interface web Immich (impossible via l’application mobile).\n2. Allez dans Paramètres du compte > Clés d’API.\n3. Cliquez sur « Nouvelle clé d’API » et nommez-la « Immich Swipe ».\n4. Dans les permissions, sélectionnez :\n• Asset (Tous)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nFacultatif :\n• album.delete (pour supprimer des albums)\n• albumAsset.delete (pour retirer des photos des albums)\n• Face (Tous), person.read, person.create et person.update (pour gérer les personnes)\n5. Cliquez sur Créer, puis copiez et collez la clé ici."
           }
         }
       }
@@ -1194,6 +1194,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter une description"
+          }
+        }
+      }
+    },
+    "Add a Face" : {
+      "comment" : "People editor: the button that starts drawing a box around a face Immich missed.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir un rostro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un visage"
+          }
+        }
+      }
+    },
+    "Add a Face in the Middle" : {
+      "comment" : "People editor: VoiceOver action that adds a face box in the middle of the photo, since VoiceOver can't draw one.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir un rostro en el centro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un visage au centre"
           }
         }
       }
@@ -2061,6 +2095,23 @@
         }
       }
     },
+    "Assign Person" : {
+      "comment" : "People editor: the button that gives the selected face to a person, or to a new one.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asignar persona"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attribuer une personne"
+          }
+        }
+      }
+    },
     "Audio" : {
       "localizations" : {
         "es" : {
@@ -2395,6 +2446,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
+    "Choose a Person" : {
+      "comment" : "Title of the people editor's person picker.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una persona"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir une personne"
           }
         }
       }
@@ -2884,6 +2952,23 @@
         }
       }
     },
+    "Couldn't load the faces. Check your connection and try again." : {
+      "comment" : "People editor: shown when the faces or the list of people couldn't be read.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar los rostros. Comprueba tu conexión e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les visages. Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
     "Couldn't load this photo" : {
       "localizations" : {
         "es" : {
@@ -2980,6 +3065,23 @@
         }
       }
     },
+    "Couldn't save the change. Check your connection and try again." : {
+      "comment" : "People editor: shown when giving a face to a person, renaming, adding or removing a face failed.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el cambio. Comprueba tu conexión e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer la modification. Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
     "Couldn't save the description" : {
       "localizations" : {
         "es" : {
@@ -3056,6 +3158,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Créer"
+          }
+        }
+      }
+    },
+    "Create “%@”" : {
+      "comment" : "People editor's person picker: makes a new person with the name typed in the search field.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear «%@»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer « %@ »"
           }
         }
       }
@@ -3655,6 +3774,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Téléchargement"
+          }
+        }
+      }
+    },
+    "Drag on the photo to draw a box around a face." : {
+      "comment" : "People editor: hint while drawing a face, and the photo's VoiceOver hint then.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra sobre la foto para dibujar un recuadro alrededor de un rostro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser sur la photo pour dessiner un cadre autour d’un visage."
           }
         }
       }
@@ -4744,6 +4880,23 @@
         }
       }
     },
+    "It's taken off the photo, and Immich won't detect it again." : {
+      "comment" : "People editor: message of the alert that confirms removing a face.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quitará de la foto e Immich no lo volverá a detectar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il sera retiré de la photo et Immich ne le détectera plus."
+          }
+        }
+      }
+    },
     "Keep" : {
       "localizations" : {
         "es" : {
@@ -5468,6 +5621,23 @@
         }
       }
     },
+    "Name" : {
+      "comment" : "People editor: placeholder and label of the field that renames the selected face's person.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom"
+          }
+        }
+      }
+    },
     "New album name" : {
       "localizations" : {
         "es" : {
@@ -5544,6 +5714,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Aucun doublon trouvé !"
+          }
+        }
+      }
+    },
+    "No faces detected. Tap “Add a Face” to draw one." : {
+      "comment" : "People editor: shown when the photo has no faces. “Add a Face” is the button under the photo.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se detectaron rostros. Toca «Añadir un rostro» para dibujar uno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun visage détecté. Touchez « Ajouter un visage » pour en dessiner un."
           }
         }
       }
@@ -6093,6 +6280,40 @@
         }
       }
     },
+    "People" : {
+      "comment" : "The people editor's title, and the card button, settings section and details row that open it.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personnes"
+          }
+        }
+      }
+    },
+    "People on your photos" : {
+      "comment" : "What's new in 1.2: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las personas de tus fotos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les personnes sur vos photos"
+          }
+        }
+      }
+    },
     "Permission denied. Local sync disabled. To use it, allow full access to Photos in Settings › Privacy & Security › Photos." : {
       "localizations" : {
         "es" : {
@@ -6608,6 +6829,23 @@
         }
       }
     },
+    "Remove Face" : {
+      "comment" : "People editor: the button that removes the selected face, and the alert's button that confirms it.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar rostro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer le visage"
+          }
+        }
+      }
+    },
     "Remove header" : {
       "localizations" : {
         "es" : {
@@ -6620,6 +6858,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Supprimer l’en-tête"
+          }
+        }
+      }
+    },
+    "Remove This Face?" : {
+      "comment" : "People editor: title of the alert that confirms removing a face.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quitar este rostro?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer ce visage ?"
           }
         }
       }
@@ -7026,6 +7281,40 @@
         }
       }
     },
+    "Search or type a new name" : {
+      "comment" : "People editor's person picker: prompt of the search field, which also names a new person.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca o escribe un nombre nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher ou saisir un nouveau nom"
+          }
+        }
+      }
+    },
+    "See the faces Immich found, name them, draw one it missed or remove a wrong one, from the details panel. A People button for the card is off by default; turn it on in Action Buttons." : {
+      "comment" : "What's new in 1.2: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mira los rostros que encontró Immich, ponles nombre, dibuja uno que se le pasó o quita uno erróneo desde el panel de detalles. El botón Personas de la tarjeta está desactivado por defecto; actívalo en Botones de acción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voyez les visages trouvés par Immich, nommez-les, dessinez-en un qu’il a manqué ou retirez-en un erroné depuis le panneau de détails. Le bouton Personnes de la carte est désactivé par défaut ; activez-le dans Boutons d’action."
+          }
+        }
+      }
+    },
     "See which albums a photo is already in, and add it to them or take it out." : {
       "comment" : "What's new in 1.2: text of a note.",
       "localizations" : {
@@ -7248,6 +7537,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Visibles"
+          }
+        }
+      }
+    },
+    "Shows the faces on the photo, to name people, add a face or remove one. Needs the optional face and person permissions on your API key." : {
+      "comment" : "Settings, Action Buttons: footer of the People button's section.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra los rostros de la foto para poner nombre a las personas, añadir un rostro o quitar uno. Requiere los permisos opcionales de rostros y personas en tu clave de API."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche les visages de la photo pour nommer des personnes, ajouter un visage ou en retirer un. Nécessite les permissions facultatives pour les visages et les personnes sur votre clé API."
+          }
+        }
+      }
+    },
+    "Shows what you can do with this face." : {
+      "comment" : "People editor: VoiceOver hint of a face's box on the photo and of its chip under it.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra lo que puedes hacer con este rostro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche ce que vous pouvez faire avec ce visage."
           }
         }
       }
@@ -8990,6 +9313,23 @@
         }
       }
     },
+    "Unnamed" : {
+      "comment" : "People editor: a face or person without a name.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin nombre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans nom"
+          }
+        }
+      }
+    },
     "Usage Statistics" : {
       "localizations" : {
         "es" : {
@@ -9147,6 +9487,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Vidéos d’abord"
+          }
+        }
+      }
+    },
+    "View and Edit" : {
+      "comment" : "Details panel: the action in the People row, which opens the people editor.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver y editar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir et modifier"
           }
         }
       }

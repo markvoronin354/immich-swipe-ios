@@ -19,6 +19,8 @@ struct SwipeDeckView: View {
     @State private var isReviewing = false
     @State private var albumAsset: Asset?
     @State private var ratingAsset: Asset?
+    /// The photo the people editor is open on.
+    @State private var peopleAsset: Asset?
     /// The albums or stars a card pulled down is dropped on, with the finger's place over them.
     @State private var drop = DropStripState()
     /// The albums and ticks loading for the strip, from the drag that started last.
@@ -129,6 +131,9 @@ struct SwipeDeckView: View {
         }
         .sheet(item: $ratingAsset) { asset in
             RatingSheet(model: model, asset: asset)
+        }
+        .sheet(item: $peopleAsset) { asset in
+            PeopleSheet(client: model.client, asset: asset, imageRevision: model.imageRevision)
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $isFullscreen) {
@@ -332,7 +337,8 @@ struct SwipeDeckView: View {
             toggleFullResolution: { model.toggleFullResolution(keepWhileSwiping: prefs.keepFullResolution) },
             sizeText: model.sortOrder == .sizeDescending || model.sortOrder == .sizeAscending
                 ? (asset.fileSize ?? 0).formatted(.byteCount(style: .file))
-                : nil
+                : nil,
+            editPeople: { peopleAsset = model.deck.current }
         )
     }
 
@@ -656,6 +662,7 @@ private struct CardStack: View {
                     albumNames: albums?.assetID == current.id ? albums?.names : nil,
                     showsAlbums: model.source != .orphans,
                     onRate: onRate,
+                    onEditPeople: actions.editPeople,
                     onClose: { setPanel(open: false) },
                     saveDescription: { try await model.saveDescription($0, for: current.id) },
                     onScrollEdges: { panelScrollAtTop = $0; panelScrollAtBottom = $1 }

@@ -57,6 +57,18 @@ struct CardButtonLayoutTests {
         #expect(layout.buttons(in: .bottomRight) == [.fullResolution], "share is off, mute only shows on videos")
     }
 
+    /// Off by default, as on Android: the face and person permissions are optional, so most keys lack them.
+    @Test func thePeopleButtonIsOffByDefaultAndGoesTopLeft() {
+        #expect(Setting.Key.showPeopleButton == "show_people_icon")
+        #expect(Setting.Key.peoplePosition == "people_icon_pos")
+        #expect(!Setting.Default.showPeopleButton)
+        #expect(Setting.Default.peoplePosition == .topLeft)
+        var layout = CardButtonLayout.default
+        layout.show[.people] = true
+        #expect(layout.buttons(in: .topLeft) == [.rotate, .people])
+        #expect(layout.buttons(in: .topLeft, isVideo: true) == [.people], "videos have faces too")
+    }
+
     @Test func aVideoGetsMuteInsteadOfFullResolution() {
         let layout = CardButtonLayout.default
         #expect(layout.buttons(in: .bottomRight, isVideo: true) == [.mute])
@@ -70,8 +82,8 @@ struct CardButtonLayoutTests {
             layout.show[button] = true
             layout.position[button] = .bottomRight
         }
-        #expect(layout.buttons(in: .bottomRight) == [.fullscreen, .info, .rotate, .immich, .download, .share, .fullResolution])
-        #expect(layout.buttons(in: .bottomRight, isVideo: true) == [.fullscreen, .info, .immich, .mute, .download, .share])
+        #expect(layout.buttons(in: .bottomRight) == [.fullscreen, .info, .rotate, .immich, .download, .share, .fullResolution, .people])
+        #expect(layout.buttons(in: .bottomRight, isVideo: true) == [.fullscreen, .info, .immich, .mute, .download, .share, .people])
     }
 
     @Test func buttonsSharingACornerKeepAFixedOrder() {

@@ -233,6 +233,71 @@ nonisolated struct ImmichClient: Sendable {
         AppLog.i("AssetRepo", "Successfully synced asset rotation edits to Immich server for asset \(id)")
     }
 
+    // MARK: People and faces
+
+    /// The faces Immich found on an asset, or that were drawn on it. Needs `face.read`.
+    func getFaces(assetID: String) async throws -> [AssetFace] {
+        try await logFailure("PeopleRepository", "Error loading the faces of \(assetID)") {
+            try await send(.get, "faces", query: [URLQueryItem(name: "id", value: assetID)])
+        }
+    }
+
+    /// Every person, hidden ones aside, page by page so a big library isn't cut off. A page without people
+    /// ends the paging even if the server says there's more. Needs `person.read`.
+    func getAllPeople() async throws -> [Person] {
+        try await logFailure("PeopleRepository", "Error loading the people") {
+            var people: [Person] = []
+            var page = 1
+            while true {
+                let response: PeoplePage = try await send(.get, "people", query: [
+                    URLQueryItem(name: "withHidden", value: "false"),
+                    URLQueryItem(name: "page", value: String(page)),
+                    URLQueryItem(name: "size", value: "500"),
+                ])
+                let found = response.people ?? []
+                people += found
+                guard response.hasNextPage == true, !found.isEmpty else { return people }
+                page += 1
+            }
+        }
+    }
+
+    /// Makes a person with the trimmed name. Needs `person.create`.
+    func createPerson(name: String) async throws -> Person {
+        try await logFailure("PeopleRepository", "Error creating a person") {
+            try await send(.post, "people", body: PersonRequest(name: name.trimmingCharacters(in: .whitespacesAndNewlines)))
+        }
+    }
+
+    /// Renames a person to the trimmed name. Needs `person.update`.
+    func renamePerson(id: String, name: String) async throws {
+        try await logFailure("PeopleRepository", "Error renaming person \(id)") {
+            try await sendWithoutResponse(.put, "people/\(id)", body: PersonRequest(name: name.trimmingCharacters(in: .whitespacesAndNewlines)))
+        }
+    }
+
+    /// Gives a face to a person. Despite the URL, the path holds the person's id and the body the face's: that is
+    /// what the server reads, and what Immich's own web app sends. Needs `face.update`.
+    func assignFace(id faceID: String, toPerson personID: String) async throws {
+        try await logFailure("PeopleRepository", "Error giving face \(faceID) to person \(personID)") {
+            try await sendWithoutResponse(.put, "faces/\(personID)", body: ReassignFaceRequest(id: faceID))
+        }
+    }
+
+    /// Removes a face without `force`, so Immich remembers it and doesn't find it again on a rescan. Needs `face.delete`.
+    func deleteFace(id: String) async throws {
+        try await logFailure("PeopleRepository", "Error removing face \(id)") {
+            try await sendWithoutResponse(.delete, "faces/\(id)", body: DeleteFaceRequest(force: false))
+        }
+    }
+
+    /// Adds a face drawn by hand. Needs `face.create`.
+    func createFace(_ face: CreateFaceRequest) async throws {
+        try await logFailure("PeopleRepository", "Error adding a face to \(face.assetId)") {
+            try await sendWithoutResponse(.post, "faces", body: face)
+        }
+    }
+
     // MARK: Media
 
     enum Media: Sendable {
@@ -243,6 +308,8 @@ nonisolated struct ImmichClient: Sendable {
         case editedOriginal(assetID: String)
         case videoPlayback(assetID: String)
         case profileImage(userID: String)
+        /// A person's face picture.
+        case personThumbnail(personID: String)
     }
 
     /// Image and video URLs. Load them with `authorizedRequest(for:)` or `authorizationHeaders`.
@@ -260,6 +327,8 @@ nonisolated struct ImmichClient: Sendable {
             endpoint("assets/\(id)/video/playback")
         case .profileImage(let id):
             endpoint("users/\(id)/profile-image")
+        case .personThumbnail(let id):
+            endpoint("people/\(id)/thumbnail")
         }
     }
 
