@@ -15,6 +15,8 @@ final class DropStripState {
     var scrollBounds: CGRect?
     /// The albums on offer, the ones last added to first.
     var albums: [Album] = []
+    /// Albums that already hold the dragged photo, ticked as in the album picker.
+    var memberIDs: Set<String> = []
 
     /// The tile under the finger, once it is down in the strip or just above it.
     var hoveredID: String? { isActive ? Self.tile(at: pointer, in: tileFrames) : nil }
@@ -127,6 +129,15 @@ struct AlbumDropStrip: View {
                 ForEach(state.albums) { album in
                     DropTile(id: album.id, title: Text(verbatim: album.albumName), count: album.assetCount, state: state) {
                         RemoteThumbnail(request: cover(album), size: 64, cornerRadius: 14)
+                            .overlay(alignment: .topTrailing) {
+                                if state.memberIDs.contains(album.id) {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .symbolRenderingMode(.palette)
+                                        .foregroundStyle(.white, Color.accentColor)
+                                        .font(.body.weight(.semibold))
+                                        .padding(4)
+                                }
+                            }
                     }
                 }
             }
@@ -226,6 +237,7 @@ private struct DropTile<Cover: View>: View {
 #Preview("Album Drop Strip") {
     let state = DropStripState()
     state.albums = (1...8).map { Album(id: "a\($0)", albumName: "Album \($0)", assetCount: $0 * 37) }
+    state.memberIDs = ["a2", "a5"]
     state.move(to: CGPoint(x: 200, y: 700))
     return VStack {
         Spacer()

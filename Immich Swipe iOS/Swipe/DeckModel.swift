@@ -815,18 +815,56 @@ final class DeckModel {
         return albums.filter { !$0.isVirtual }.map(\.albumName)
     }
 
+    /// Ids of the real albums holding the photo, for the ticks in the album picker and the drop strip
+    /// (Android's `loadAlbumMembership`). Empty if the request fails, so nothing is ticked.
+    func albumIDs(containing asset: Asset) async -> Set<String> {
+        do {
+            return Set(try await client.getAllAlbums(containing: asset.id).filter { !$0.isVirtual }.map(\.id))
+        } catch {
+            if !(error is CancellationError) { AppLog.e("SwipeViewModel", "Error loading the albums of the asset", error) }
+            return []
+        }
+    }
+
     /// Adds the photo to an album on the server right away, as on Android. Unlike decisions this
-    /// isn't deferred: it only adds, never removes, so there's nothing to review first.
-    func add(_ asset: Asset, to album: Album) async throws {
+    /// isn't deferred: it only changes the album, never the photo, so there's nothing to review first.
+    /// Returns false when the album already held the photo, so a count shown for it can stay as it is.
+    @discardableResult
+    func add(_ asset: Asset, to album: Album) async throws -> Bool {
         do {
             let results = try await client.addAssetsToAlbum(id: album.id, assetIDs: [asset.id])
-            if let failure = results.first(where: { !$0.success }), failure.error != "duplicate" {
+            let failure = results.first { !$0.success }
+            if let failure, failure.error != "duplicate" {
                 throw ImmichError.http(status: 400, message: failure.error)
             }
             rememberRecentAlbum(album.id)
-            onServerChange?()
+            if failure == nil { onServerChange?() }
+            return failure == nil
         } catch {
             AppLog.e("SwipeViewModel", "Error adding asset to album \(album.albumName)", error)
+            throw error
+        }
+    }
+
+    /// Takes the photo out of an album on the server right away, when a ticked album is tapped in the picker.
+    /// Only the album changes; the photo stays in the library. Returns false when the photo had already left it.
+    @discardableResult
+    func remove(_ asset: Asset, from album: Album) async throws -> Bool {
+        do {
+            let results = try await client.removeAssetFromAlbum(id: album.id, assetIDs: [asset.id])
+            let failure = results.first { !$0.success }
+            // "not_found": it had already left the album, which is what was wanted.
+            if let failure, failure.error != "not_found" {
+                throw ImmichError.http(status: 400, message: failure.error)
+            }
+            // The album's saved listing drops it too (Android's `onAssetRemovedFromAlbum`). Otherwise, if another
+            // photo were added meanwhile, the server's count would match and the next visit would still show it.
+            await listingCache.remove(assetIDs: [asset.id], userID: userID, albumID: album.id)
+            guard failure == nil else { return false }
+            onServerChange?()
+            return true
+        } catch {
+            AppLog.e("SwipeViewModel", "Error removing asset from album \(album.albumName)", error)
             throw error
         }
     }

@@ -643,6 +643,232 @@ struct DeckModelTests {
         #expect(defaults.string(forKey: DeckModel.recentAlbumIDsKey) == "c,new")
     }
 
+    // MARK: Album membership in the picker (Android 5b9d35f, badbb98)
+
+    private static let pickerPhoto = Asset(id: "p", ownerId: "u", fileCreatedAt: "", type: .image)
+    private static let pets = Album(id: "r1", albumName: "Pets", assetCount: 3)
+    private static let food = Album(id: "r2", albumName: "Food", assetCount: 5)
+
+    /// Pets (3 photos) and Food (5), with the photo already in `holding`, plus a "SKIP" album that is never shown.
+    /// Adds and removals get `change`'s answer, by method and path.
+    private func servePicker(
+        holding: [String],
+        change: @escaping @Sendable (_ method: String, _ path: String) -> (status: Int, json: String) = { _, _ in (200, #"[{"id":"p","success":true}]"#) }
+    ) {
+        RoutingServer.route { method, path, body in
+            switch (method, path) {
+            case ("GET", "/api/albums"):
+                let all = [("r1", "Pets", 3), ("r2", "Food", 5), ("s", "SKIP", 1)]
+                let listed = body["assetId"] == nil ? all : all.filter { holding.contains($0.0) || $0.1 == "SKIP" }
+                return (200, "[" + listed.map { #"{"id":"\#($0.0)","albumName":"\#($0.1)","assetCount":\#($0.2),"ownerId":"u"}"# }.joined(separator: ",") + "]")
+            case ("POST", "/api/albums"):
+                return (201, #"{"id":"n1","albumName":"Fresh","assetCount":1,"ownerId":"u"}"#)
+            case (_, let path) where path.hasSuffix("/assets"):
+                return change(method, path)
+            default:
+                return (404, "{}")
+            }
+        }
+    }
+
+    private func openPicker() async -> (AlbumPicker, DeckModel) {
+        let model = makeModel(.all)
+        let picker = AlbumPicker(model: model, asset: Self.pickerPhoto)
+        await picker.load()
+        return (picker, model)
+    }
+
+    private func count(of id: String, in picker: AlbumPicker) -> Int? {
+        picker.albums?.first { $0.id == id }?.assetCount
+    }
+
+    @Test func thePickerTicksTheAlbumsThatAlreadyHoldThePhotoButNeverAVirtualOne() async {
+        servePicker(holding: ["r2"])
+        let (picker, _) = await openPicker()
+
+        #expect(picker.memberIDs == ["r2"])
+        #expect(!picker.isLoadingMembership)
+        #expect(Set(picker.albums?.map(\.id) ?? []) == ["r1", "r2"])
+        let ask = RoutingServer.requests().first { $0.body["assetId"] != nil }
+        #expect(ask?.body["assetId"] as? String == "p")
+    }
+
+    @Test func thePickerSurvivesAFailingMembershipRequest() async {
+        RoutingServer.route { _, path, body in
+            guard path == "/api/albums" else { return (404, "{}") }
+            return body["assetId"] == nil ? (200, #"[{"id":"r1","albumName":"Pets","assetCount":3}]"#) : (500, #"{"message":"boom"}"#)
+        }
+        let (picker, _) = await openPicker()
+
+        #expect(picker.memberIDs.isEmpty)
+        #expect(!picker.isLoadingMembership)
+        #expect(picker.albums?.map(\.id) == ["r1"])
+        #expect(picker.errorMessage == nil)
+    }
+
+    @Test func tappingAnAlbumWithoutThePhotoAddsItAndTicksIt() async {
+        servePicker(holding: [])
+        let (picker, model) = await openPicker()
+        var changes = 0
+        model.onServerChange = { changes += 1 }
+
+        await picker.toggle(Self.pets)
+
+        let put = RoutingServer.requests().last
+        #expect(put?.method == "PUT" && put?.path == "/api/albums/r1/assets" && put?.body["ids"] as? [String] == ["p"])
+        #expect(picker.memberIDs == ["r1"])
+        #expect(count(of: "r1", in: picker) == 4)
+        #expect(picker.busyIDs.isEmpty)
+        #expect(changes == 1)
+        #expect(defaults.string(forKey: DeckModel.recentAlbumIDsKey) == "r1")
+    }
+
+    @Test func tappingATickedAlbumRemovesThePhotoFromIt() async {
+        servePicker(holding: ["r1"])
+        let (picker, model) = await openPicker()
+        var changes = 0
+        model.onServerChange = { changes += 1 }
+
+        await picker.toggle(Self.pets)
+
+        let delete = RoutingServer.requests().last
+        #expect(delete?.method == "DELETE" && delete?.path == "/api/albums/r1/assets" && delete?.body["ids"] as? [String] == ["p"])
+        #expect(!RoutingServer.requests().contains { $0.method == "PUT" })
+        #expect(picker.memberIDs.isEmpty)
+        #expect(count(of: "r1", in: picker) == 2)
+        #expect(changes == 1)
+        // Only adding makes an album recent.
+        #expect(defaults.string(forKey: DeckModel.recentAlbumIDsKey) == nil)
+    }
+
+    @Test func severalAlbumsCanBeChangedInARow() async {
+        servePicker(holding: ["r2"])
+        let (picker, _) = await openPicker()
+
+        async let add: Void = picker.toggle(Self.pets)
+        async let remove: Void = picker.toggle(Self.food)
+        _ = await (add, remove)
+
+        #expect(picker.memberIDs == ["r1"])
+        #expect(picker.busyIDs.isEmpty)
+        #expect(picker.errorMessage == nil)
+    }
+
+    @Test func aRefusedRemovalKeepsTheTickAndNamesThePermission() async {
+        servePicker(holding: ["r1"]) { _, _ in (403, #"{"message":"Forbidden"}"#) }
+        let (picker, model) = await openPicker()
+        var changes = 0
+        model.onServerChange = { changes += 1 }
+
+        await picker.toggle(Self.pets)
+
+        #expect(picker.memberIDs == ["r1"])
+        #expect(count(of: "r1", in: picker) == 3)
+        #expect(picker.busyIDs.isEmpty)
+        #expect(changes == 0)
+        // A bare 403 still reads as the permission removing needs.
+        #expect(picker.errorMessage?.contains("albumAsset.delete") == true)
+        #expect(picker.errorMessage?.contains("Pets") == true)
+    }
+
+    @Test func aRemovalRefusalNamesThePermissionTheServerGives() {
+        let error = ImmichError.http(status: 403, message: "Missing required permission: album.update")
+        #expect(AlbumPicker.removalFailureMessage(for: error, albumName: "Pets").contains("album.update"))
+        let other = AlbumPicker.removalFailureMessage(for: ImmichError.http(status: 500, message: "boom"), albumName: "Pets")
+        #expect(other.contains("Pets") && !other.contains("permission"))
+    }
+
+    @Test func aRemovalOfAPhotoAlreadyGoneFromTheAlbumCountsAsDone() async throws {
+        servePicker(holding: []) { _, _ in (200, #"[{"id":"p","success":false,"error":"not_found"}]"#) }
+        try await makeModel(.all).remove(Self.pickerPhoto, from: Self.pets)
+
+        servePicker(holding: []) { _, _ in (200, #"[{"id":"p","success":false,"error":"no_permission"}]"#) }
+        await #expect(throws: ImmichError.self) { try await makeModel(.all).remove(Self.pickerPhoto, from: Self.pets) }
+    }
+
+    @Test func anAlbumThatAlreadyHeldThePhotoIsTickedWithoutMovingItsCount() async {
+        // The membership request failed, so nothing is ticked, but the server already has the photo in Pets.
+        servePicker(holding: []) { _, _ in (200, #"[{"id":"p","success":false,"error":"duplicate"}]"#) }
+        let (picker, model) = await openPicker()
+        var changes = 0
+        model.onServerChange = { changes += 1 }
+
+        await picker.toggle(Self.pets)
+
+        #expect(picker.memberIDs == ["r1"])
+        #expect(count(of: "r1", in: picker) == 3)
+        #expect(changes == 0)
+    }
+
+    @Test func aRemovalThePhotoHadAlreadyLeftUnticksWithoutMovingTheCount() async {
+        servePicker(holding: ["r1"]) { _, _ in (200, #"[{"id":"p","success":false,"error":"not_found"}]"#) }
+        let (picker, _) = await openPicker()
+
+        await picker.toggle(Self.pets)
+
+        #expect(picker.memberIDs.isEmpty)
+        #expect(count(of: "r1", in: picker) == 3)
+    }
+
+    @Test func aRemovalDropsThePhotoFromThatAlbumsSavedListingsOnly() async throws {
+        let other = Asset(id: "q", ownerId: "u", fileCreatedAt: "", type: .image)
+        for album in ["r1", "r1-timeline", "r2"] {
+            await listingCache.save([Self.pickerPhoto, other], userID: "u", albumID: album)
+        }
+        servePicker(holding: ["r1"])
+
+        try await makeModel(.all).remove(Self.pickerPhoto, from: Self.pets)
+
+        #expect(await listingCache.assets(userID: "u", albumID: "r1").map(\.id) == ["q"])
+        #expect(await listingCache.assets(userID: "u", albumID: "r1-timeline").map(\.id) == ["q"])
+        #expect(await listingCache.assets(userID: "u", albumID: "r2").map(\.id) == ["p", "q"])
+    }
+
+    @Test func anAlbumCantBeCreatedBeforeTheMembershipHasLoaded() async {
+        servePicker(holding: [])
+        let picker = AlbumPicker(model: makeModel(.all), asset: Self.pickerPhoto)
+
+        // Its reply would otherwise replace the new album's tick.
+        #expect(await !picker.createAlbum(named: "Fresh"))
+        #expect(!RoutingServer.requests().contains { $0.method == "POST" })
+    }
+
+    @Test func aFailedAddLeavesTheAlbumsAsTheyWere() async {
+        servePicker(holding: []) { _, _ in (500, #"{"message":"boom"}"#) }
+        let (picker, _) = await openPicker()
+
+        await picker.toggle(Self.pets)
+
+        #expect(picker.memberIDs.isEmpty)
+        #expect(count(of: "r1", in: picker) == 3)
+        #expect(picker.busyIDs.isEmpty)
+        #expect(picker.errorMessage != nil)
+    }
+
+    @Test func aCreatedAlbumJoinsTheTopOfThePickerTicked() async {
+        servePicker(holding: ["r2"])
+        let (picker, _) = await openPicker()
+
+        #expect(await picker.createAlbum(named: "Fresh"))
+
+        #expect(picker.albums?.first?.id == "n1")
+        #expect(picker.memberIDs == ["r2", "n1"])
+        #expect(!picker.isCreating)
+    }
+
+    @Test func aFailedAlbumCreationLeavesThePickerAsItWas() async {
+        servePicker(holding: ["r2"])
+        let (picker, _) = await openPicker()
+        let before = picker.albums
+        RoutingServer.route { _, _, _ in (403, #"{"message":"Missing required permission: album.create"}"#) }
+
+        #expect(await !picker.createAlbum(named: "Fresh"))
+
+        #expect(picker.albums == before)
+        #expect(picker.memberIDs == ["r2"])
+        #expect(picker.errorMessage?.contains("album.create") == true)
+    }
+
     @Test func failureBeforeAnyPageIsReported() async {
         RoutingServer.route { _, _ in (500, #"{"message":"boom"}"#) }
         let model = makeModel(.all)

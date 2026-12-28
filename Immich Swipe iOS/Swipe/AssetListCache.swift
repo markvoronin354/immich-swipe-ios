@@ -32,6 +32,17 @@ nonisolated struct AssetListCache: Sendable {
         }
     }
 
+    /// Drops assets from one album's listings, both with and without archived photos (the deck's `listingID`),
+    /// once they've been taken out of that album.
+    @concurrent func remove(assetIDs: Set<String>, userID: String, albumID: String) async {
+        guard !assetIDs.isEmpty else { return }
+        for url in [file(userID: userID, albumID: albumID), file(userID: userID, albumID: "\(albumID)-timeline")] {
+            guard let assets = Self.read(url) else { continue }
+            let kept = assets.filter { !assetIDs.contains($0.id) }
+            if kept.count != assets.count { try? JSONEncoder().encode(kept).write(to: url, options: .atomic) }
+        }
+    }
+
     /// What the last complete load of a listing found (Android's `album_sync_state`): the server's raw total, which
     /// counts other users' photos and hidden clips too, and how many photos the listing kept.
     struct SyncState: Codable, Equatable, Sendable {

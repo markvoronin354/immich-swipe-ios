@@ -21,6 +21,8 @@ struct SwipeDeckView: View {
     @State private var ratingAsset: Asset?
     /// The albums or stars a card pulled down is dropped on, with the finger's place over them.
     @State private var drop = DropStripState()
+    /// The albums and ticks loading for the strip, from the drag that started last.
+    @State private var dropLoad: Task<Void, Never>?
     /// Why a card dropped on an album couldn't be added to it, or a rating couldn't be set. The card has often
     /// gone by then, so this says so.
     @State private var failure: DropFailure?
@@ -344,15 +346,24 @@ struct SwipeDeckView: View {
         }
     }
 
-    /// The albums reload as a drag starts, so the one just used is first, as in the picker. Stars need no loading.
+    /// The albums reload as a drag starts, so the one just used is first, as in the picker, and those already
+    /// holding the photo are ticked. Stars need no loading. A new drag cancels the last drag's load, so quick
+    /// drags don't pile up requests and an older reply can't replace a newer one.
     private func loadDropAlbums() {
-        guard prefs.swipes.down == .album else { return }
-        Task {
+        dropLoad?.cancel()
+        guard prefs.swipes.down == .album, let asset = model.deck.current else { return }
+        drop.memberIDs = []
+        dropLoad = Task {
+            async let members = model.albumIDs(containing: asset)
             do {
-                drop.albums = try await model.loadAlbums()
-            } catch {
+                let albums = try await model.loadAlbums()
+                if !Task.isCancelled { drop.albums = albums }
+            } catch where !(error is CancellationError) && !Task.isCancelled {
                 AppLog.e("SwipeViewModel", "Error loading albums for drop strip", error)
-            }
+            } catch {}
+            let memberIDs = await members
+            // A reply for a card already gone must not tick the next one's albums.
+            if !Task.isCancelled, model.deck.current?.id == asset.id { drop.memberIDs = memberIDs }
         }
     }
 

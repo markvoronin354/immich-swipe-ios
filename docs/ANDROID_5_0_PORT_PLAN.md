@@ -156,13 +156,23 @@ Known gaps, both minor:
 
 ## Phase 4: medium features
 
-### 4.1 Album membership in the add-to-album picker (5b9d35f, badbb98)
-- [ ] `Swipe/AddToAlbumSheet.swift`: tick the albums the photo is already in (`getAllAlbums(containing:)`
-  exists in `ImmichClient.swift`). Tapping a ticked one removes the photo (`removeAssetFromAlbum`).
-- [ ] Ignore late replies for an earlier photo. Keep the UI working when a local write fails.
-- [ ] `AlbumDropStrip.swift`: show the same membership.
-- [ ] Add `albumAsset.delete` (to remove photos from albums) to the optional permissions on login and in the
-  README (from 3.3).
+### 4.1 Album membership in the add-to-album picker (5b9d35f, badbb98). Done
+- [x] `Swipe/AddToAlbumSheet.swift`: a new `AlbumPicker` (Android's dialog state) ticks the albums the photo is
+  already in (`DeckModel.albumIDs(containing:)`, virtual ones never). Tapping a ticked one removes the photo
+  (`DeckModel.remove(_:from:)`, DELETE `/albums/{id}/assets`), another adds it. The tick follows; the count
+  only moves when the server changed the album ("duplicate" and "not_found" leave it). A spinner shows per
+  album, the sheet stays open until Done (which replaces Cancel, answers Escape, and waits for changes under
+  way so their errors aren't lost), and a new album joins the top ticked (Create waits for the ticks to load).
+  Changes call `onServerChange`. Only failures show a message; a 403 on removal names `albumAsset.delete`
+  unless the server names another. The "Added to" banner is gone.
+- [x] Each opening gets its own picker for its own photo, so a late reply only reaches the picker that asked.
+  A removal drops the photo from that album's saved listings (`AssetListCache.remove(assetIDs:userID:albumID:)`,
+  Android's `onAssetRemovedFromAlbum`). Recent albums are in UserDefaults, so that write can't fail.
+- [x] `AlbumDropStrip.swift`: tiles of albums already holding the dragged photo get a tick, loaded as the drag
+  starts. A new drag cancels the last one's load, and ticks for a card that's gone are dropped. Dropping still
+  only adds. (Android's strip shows no ticks.)
+- [x] `albumAsset.delete` (to remove photos from albums) is under "Optional:" on login and in the README, where
+  it had been in the required list. es/fr strings added. Tests in `DeckModelTests.swift`.
 
 ### 4.2 "Sync all" from Home (ed16291). Needs 1.2 first.
 - [ ] A "Sync all" button under the album list, shown only when something is unsynced. It sends every

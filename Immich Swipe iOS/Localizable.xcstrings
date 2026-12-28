@@ -852,18 +852,18 @@
         }
       }
     },
-    "1. Open your Immich Web Interface (creating keys is not supported in the mobile app).\n2. Go to Account Settings > API Keys.\n3. Click \"New API Key\" and name it \"Immich Swipe\".\n4. Under Permissions, select:\n• Asset (All)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n5. Click Create, then copy and paste the key here." : {
+    "1. Open your Immich Web Interface (creating keys is not supported in the mobile app).\n2. Go to Account Settings > API Keys.\n3. Click \"New API Key\" and name it \"Immich Swipe\".\n4. Under Permissions, select:\n• Asset (All)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nOptional:\n• albumAsset.delete (to remove photos from albums)\n5. Click Create, then copy and paste the key here." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "1. Abre la interfaz web de Immich (no se puede en la app móvil).\n2. Ve a Ajustes de la cuenta > Claves de API.\n3. Haz clic en “Nueva clave de API” y nómbrala “Immich Swipe”.\n4. En Permisos, selecciona:\n• Asset (Todos)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n5. Haz clic en Crear, copia la clave y pégala aquí."
+            "value" : "1. Abre la interfaz web de Immich (no se puede en la app móvil).\n2. Ve a Ajustes de la cuenta > Claves de API.\n3. Haz clic en “Nueva clave de API” y nómbrala “Immich Swipe”.\n4. En Permisos, selecciona:\n• Asset (Todos)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nOpcional:\n• albumAsset.delete (para quitar fotos de los álbumes)\n5. Haz clic en Crear, copia la clave y pégala aquí."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "1. Ouvrez l’interface web Immich (impossible via l’application mobile).\n2. Allez dans Paramètres du compte > Clés d’API.\n3. Cliquez sur « Nouvelle clé d’API » et nommez-la « Immich Swipe ».\n4. Dans les permissions, sélectionnez :\n• Asset (Tous)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n5. Cliquez sur Créer, puis copiez et collez la clé ici."
+            "value" : "1. Ouvrez l’interface web Immich (impossible via l’application mobile).\n2. Allez dans Paramètres du compte > Clés d’API.\n3. Cliquez sur « Nouvelle clé d’API » et nommez-la « Immich Swipe ».\n4. Dans les permissions, sélectionnez :\n• Asset (Tous)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nFacultatif :\n• albumAsset.delete (pour retirer des photos des albums)\n5. Cliquez sur Créer, puis copiez et collez la clé ici."
           }
         }
       }
@@ -1132,22 +1132,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Added to %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Añadido a %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Ajouté à %@"
           }
         }
       }
@@ -2495,6 +2479,22 @@
         }
       }
     },
+    "Couldn't remove from %@. Your API key is missing the %@ permission." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "No se pudo quitar de %@. A tu clave de API le falta el permiso %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impossible de retirer de %@. Il manque la permission %@ à votre clé API."
+          }
+        }
+      }
+    },
     "Couldn't Save" : {
       "localizations" : {
         "es" : {
@@ -3084,6 +3084,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Impossible de lire la vidéo"
+          }
+        }
+      }
+    },
+    "Error removing from album: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Error al quitar del álbum: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Erreur lors du retrait de l’album : %@"
           }
         }
       }
@@ -3924,6 +3940,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "En cours"
+          }
+        }
+      }
+    },
+    "In this album" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "En este álbum"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Dans cet album"
           }
         }
       }

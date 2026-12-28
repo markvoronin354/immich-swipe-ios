@@ -32,6 +32,7 @@ fork of [Minos2020/immich-swipe-android](https://github.com/Minos2020/immich-swi
 ## ✨ Features
 
 - **🚀 Fast Sorting Stack**: Swipe right to keep, left to delete, or up for customizable actions (Archive, Favorite, Lock, Add to Album).
+- **🗂️ Album Picker**: Ticks the albums a photo is already in; tap one to take the photo out, or another to add it, and change several before tapping Done.
 - **👯 Duplicates Finder & Cleanup**: Find and resolve duplicate photo clusters with side-by-side comparison, zoom and video playback.
 - **📁 Collections**: Sort special groups such as **All**, **Orphans** (photos not in any album) and **Duplicates**.
 - **📊 Usage Statistics**: See your progress and a breakdown of your decisions.
@@ -62,10 +63,13 @@ Following the principle of least privilege, give the API key only these permissi
 - `album.read`
 - `album.update`
 - `albumAsset.create`
-- `albumAsset.delete`
 - `duplicate.read`
 - `user.read`
 - `userProfileImage.read`
+
+Optional permissions, needed only for the feature named:
+
+- `albumAsset.delete`: removing a photo from an album in the add-to-album picker.
 
 ## 🛠️ Build
 
