@@ -115,13 +115,23 @@ final class PeopleModel {
         isLoadingPeople = false
         switch people {
         case .success(let people):
-            hasReadPeople = true
-            self.people = Self.sortedForPicker(people + createdPeople.filter { created in !people.contains { $0.id == created.id } })
+            show(people)
         case .failure(let error) where !(error is CancellationError):
             peopleFailure = PeopleFailure(error, needing: "person.read", duringLoad: true)
         case .failure:
             break
         }
+    }
+
+    /// Fills the picker with the server's list. It leaves out some people, such as those only on archived photos,
+    /// so the named ones on this photo and the ones made here are added; "Create" would make them a second time.
+    private func show(_ read: [Person]) {
+        var people = read
+        for person in faces.compactMap(\.person) + createdPeople where person.displayName != nil {
+            if !people.contains(where: { $0.id == person.id }) { people.append(person) }
+        }
+        self.people = Self.sortedForPicker(people)
+        hasReadPeople = true
     }
 
     func assign(faceID: String, to person: Person) async {
@@ -142,6 +152,9 @@ final class PeopleModel {
     func rename(personID: String, to name: String) async {
         await change(reloadPeople: true) {
             try await Self.step("person.update") { try await self.service.renamePerson(id: personID, name: name) }
+            if let index = self.createdPeople.firstIndex(where: { $0.id == personID }) {
+                self.createdPeople[index].name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
         }
     }
 
@@ -208,9 +221,8 @@ final class PeopleModel {
             }
         }
         if reloadPeople, let people = try? await service.getAllPeople() {
-            self.people = Self.sortedForPicker(people)
+            show(people)
             isLoadingPeople = false
-            hasReadPeople = true
             peopleFailure = nil
         }
         if let selectedFaceID, !faces.contains(where: { $0.id == selectedFaceID }) {

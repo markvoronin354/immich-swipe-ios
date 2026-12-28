@@ -311,6 +311,25 @@ struct PeopleModelTests {
         #expect(service.calls.count == calls, "read once is enough")
     }
 
+    /// Immich's list leaves out people who are only on archived photos.
+    @Test func peopleTheServersListLeavesOutAreStillInThePicker() async {
+        let old = Person(id: "p8", name: "Old"), cat = Person(id: "p9", name: "Cat")
+        service.update {
+            $0.faces = .success([face("f1", old), face("f2")])
+            $0.people = .success([ann])
+            $0.created = .success(cat)
+        }
+        let model = PeopleModel(assetID: "a1", service: service)
+        await model.load()
+        #expect(model.people == [ann, old], "someone on this photo")
+
+        await model.assign(faceID: "f2", toNewPersonNamed: "Cat")
+        #expect(model.people == [ann, cat, old], "someone just made")
+
+        await model.rename(personID: "p9", to: " Dog ")
+        #expect(model.people.map(\.name) == ["Ann", "Dog", "Old"], "by the new name")
+    }
+
     @Test func aFailedStepStillReadsThePeopleBack() async {
         let cat = Person(id: "p9", name: "Cat")
         let model = await loaded()
