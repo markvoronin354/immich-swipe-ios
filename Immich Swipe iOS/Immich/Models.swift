@@ -173,6 +173,20 @@ nonisolated struct Album: Codable, Hashable, Identifiable, Sendable {
         guard let ownerId, ownerId != userID, let albumUsers else { return true }
         return albumUsers.contains { $0.user?.id == userID && $0.role?.caseInsensitiveCompare("editor") == .orderedSame }
     }
+
+    /// Whether `userID` can delete the album, which only its owner can (Android's `canDelete`). Without an owner
+    /// the member's role decides, and no answer at all counts as yes: the server still refuses if it isn't theirs.
+    func canDelete(userID: String) -> Bool {
+        if isVirtual { return false }
+        if let ownerId { return ownerId == userID }
+        guard let role = albumUsers?.first(where: { $0.user?.id == userID })?.role else { return true }
+        return role.caseInsensitiveCompare("owner") == .orderedSame
+    }
+
+    /// Whether anyone besides `userID` is in the album (Android's `isSharedByUser`).
+    func isShared(besides userID: String) -> Bool {
+        (albumUsers ?? []).contains { $0.user?.id.map { $0 != userID } ?? false }
+    }
 }
 
 nonisolated struct AlbumUser: Codable, Hashable, Sendable {

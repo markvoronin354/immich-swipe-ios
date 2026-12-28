@@ -9,6 +9,7 @@ struct HomeView: View {
     @State private var query = ""
     @State private var isShowingStatistics = false
     @State private var isShowingSyncAll = false
+    @State private var isConfirmingDeletion = false
     // Android starts with every album group collapsed except the special collections.
     @State private var expanded: Set<String> = ["Smart Collections"]
     @AppStorage(Setting.Key.backupWarningShown) private var backupWarningShown = Setting.Default.backupWarningShown
@@ -25,10 +26,10 @@ struct HomeView: View {
             if let errorMessage = model.errorMessage, model.albums.isEmpty {
                 LoadErrorRow(message: errorMessage) { Task { await model.load() } }
             }
-            HomeSection(title: "Smart Collections", id: "Smart Collections", entries: sections.collections, client: model.client, expanded: $expanded)
-            HomeSection(title: "In Progress", id: "In Progress", entries: sections.inProgress, client: model.client, expanded: $expanded)
-            HomeSection(title: "Not Started", id: "Not Started", entries: sections.notStarted, client: model.client, expanded: $expanded)
-            HomeSection(title: "Completed", id: "Completed", entries: sections.completed, client: model.client, expanded: $expanded)
+            HomeSection(title: "Smart Collections", id: "Smart Collections", entries: sections.collections, model: model, expanded: $expanded)
+            HomeSection(title: "In Progress", id: "In Progress", entries: sections.inProgress, model: model, expanded: $expanded)
+            HomeSection(title: "Not Started", id: "Not Started", entries: sections.notStarted, model: model, expanded: $expanded)
+            HomeSection(title: "Completed", id: "Completed", entries: sections.completed, model: model, expanded: $expanded)
         }
         .overlay {
             if !model.hasLoaded {
@@ -37,17 +38,35 @@ struct HomeView: View {
                 ContentUnavailableView.search(text: query)
             }
         }
-        // Under the list, as on Android, and only while something is waiting to be sent from any album.
+        // Under the list, as on Android: "Delete" while selecting, otherwise "Sync All" while something is
+        // waiting to be sent from any album.
         .safeAreaBar(edge: .bottom) {
-            if model.hasLoaded, model.totalProgress.unsynced > 0 {
+            if model.isSelecting {
+                DeleteAlbumsButton(count: model.selectedAlbums.count, isDeleting: model.isDeletingAlbums) { isConfirmingDeletion = true }
+            } else if model.hasLoaded, model.totalProgress.unsynced > 0 {
                 SyncAllButton(count: model.totalProgress.unsynced, isSyncing: model.syncAll.isSyncing) { isShowingSyncAll = true }
             }
+        }
+        .alert("Delete \(model.selectedAlbums.count) Albums?", isPresented: $isConfirmingDeletion) {
+            Button("Delete", role: .destructive) { deleteSelectedAlbums() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(model.deletionMessage())
+        }
+        .alert("Couldn't Delete Albums", isPresented: Binding(get: { model.albumDeletionFailure != nil }, set: { if !$0 { model.dismissAlbumDeletionFailure() } })) {
+            // Only offered when some album failed for a reason trying again may fix.
+            if model.albumDeletionFailure?.canRetry == true {
+                Button("Try Again") { deleteSelectedAlbums() }
+            }
+            Button("Close", role: .cancel) {}
+        } message: {
+            Text(model.albumDeletionFailure?.message ?? "")
         }
         .sheet(isPresented: $isShowingSyncAll, onDismiss: { model.syncAll.reset() }) {
             SyncAllSheet(home: model)
         }
         .searchable(text: $query, prompt: "Search albums")
-        .navigationTitle("Immich Swipe")
+        .navigationTitle(model.isSelecting ? "\(model.selectedAlbums.count) Selected" : "Immich Swipe")
         .navigationDestination(for: HomeEntry.self) { entry in
             // Duplicates have their own screen, as on Android, rather than a swipe deck.
             if entry.kind == .duplicates {
@@ -76,15 +95,23 @@ struct HomeView: View {
             SettingsView(model: SettingsModel(account: account, client: model.client, decisions: model.decisions))
         }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Statistics", systemImage: "chart.bar") { isShowingStatistics = true }
+            if model.isSelecting {
+                // Android's X in the top bar.
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { model.clearSelection() }
+                        .disabled(model.isDeletingAlbums)
+                }
+            } else {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Statistics", systemImage: "chart.bar") { isShowingStatistics = true }
+                }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                // No glass behind the avatar: it is already a round picture.
+                ToolbarItem(placement: .primaryAction) {
+                    ProfileButton()
+                }
+                .sharedBackgroundVisibility(.hidden)
             }
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-            // No glass behind the avatar: it is already a round picture.
-            ToolbarItem(placement: .primaryAction) {
-                ProfileButton()
-            }
-            .sharedBackgroundVisibility(.hidden)
         }
         .sheet(isPresented: $isShowingStatistics) {
             StatisticsSheet(
@@ -111,13 +138,18 @@ struct HomeView: View {
         .onChange(of: includeArchived) { Task { await model.load() } }
         .task { await model.refreshAfterReturning() }
     }
+
+    /// A separate task, so leaving Home doesn't cancel half a deletion.
+    private func deleteSelectedAlbums() {
+        Task { await model.deleteSelectedAlbums() }
+    }
 }
 
 private struct HomeSection: View {
     let title: LocalizedStringKey
     let id: String
     let entries: [HomeEntry]
-    let client: ImmichClient
+    let model: HomeModel
     @Binding var expanded: Set<String>
 
     private var isExpanded: Bool { expanded.contains(id) }
@@ -127,8 +159,15 @@ private struct HomeSection: View {
             Section {
                 if isExpanded {
                     ForEach(entries) { entry in
-                        NavigationLink(value: entry) {
-                            AlbumRow(entry: entry, thumbnail: thumbnailRequest(for: entry))
+                        if model.isSelecting {
+                            selectableRow(entry)
+                        } else {
+                            NavigationLink(value: entry) {
+                                AlbumRow(entry: entry, thumbnail: thumbnailRequest(for: entry))
+                            }
+                            .contextMenu { if !entry.album.isVirtual { selectButton(entry) } }
+                            // Long press isn't something VoiceOver users come across.
+                            .accessibilityActions { if model.canDelete(entry.album) { selectButton(entry) } }
                         }
                     }
                 }
@@ -156,7 +195,43 @@ private struct HomeSection: View {
 
     private func thumbnailRequest(for entry: HomeEntry) -> URLRequest? {
         guard let assetID = entry.album.albumThumbnailAssetId else { return nil }
-        return client.authorizedRequest(for: .thumbnail(assetID: assetID))
+        return model.client.authorizedRequest(for: .thumbnail(assetID: assetID))
+    }
+
+    /// Starts selecting, from a long press (Android's `onLongClick`). Someone else's album says why it can't be.
+    @ViewBuilder
+    private func selectButton(_ entry: HomeEntry) -> some View {
+        let canDelete = model.canDelete(entry.album)
+        Button {
+            model.toggleSelection(entry.album)
+        } label: {
+            Label("Select", systemImage: "checkmark.circle")
+            if !canDelete {
+                Text("Only the owner of this album can delete it")
+            }
+        }
+        .disabled(!canDelete)
+    }
+
+    /// While selecting, a tap adds or removes the album instead of opening it. Smart collections and other
+    /// people's albums fade and can't be tapped.
+    private func selectableRow(_ entry: HomeEntry) -> some View {
+        let canDelete = model.canDelete(entry.album)
+        let isSelected = model.selectedAlbumIDs.contains(entry.id)
+        return Button {
+            model.toggleSelection(entry.album)
+        } label: {
+            HStack(spacing: 12) {
+                AlbumSelectionMark(isSelected: isSelected, isSelectable: canDelete)
+                AlbumRow(entry: entry, thumbnail: thumbnailRequest(for: entry))
+            }
+            .foregroundStyle(.primary)
+            .opacity(canDelete ? 1 : 0.4)
+            .contentShape(.rect)
+        }
+        .disabled(!canDelete || model.isDeletingAlbums)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint(canDelete || entry.album.isVirtual ? Text(verbatim: "") : Text("Only the owner of this album can delete it"))
     }
 }
 

@@ -470,6 +470,46 @@
         }
       }
     },
+    "%lld Selected" : {
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld seleccionado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld seleccionados"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld sélectionné"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld sélectionnés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "^[%lld change](inflect: true) waiting to be applied." : {
       "localizations" : {
         "en" : {
@@ -910,18 +950,18 @@
         }
       }
     },
-    "1. Open your Immich Web Interface (creating keys is not supported in the mobile app).\n2. Go to Account Settings > API Keys.\n3. Click \"New API Key\" and name it \"Immich Swipe\".\n4. Under Permissions, select:\n• Asset (All)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nOptional:\n• albumAsset.delete (to remove photos from albums)\n5. Click Create, then copy and paste the key here." : {
+    "1. Open your Immich Web Interface (creating keys is not supported in the mobile app).\n2. Go to Account Settings > API Keys.\n3. Click \"New API Key\" and name it \"Immich Swipe\".\n4. Under Permissions, select:\n• Asset (All)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nOptional:\n• album.delete (to delete albums)\n• albumAsset.delete (to remove photos from albums)\n5. Click Create, then copy and paste the key here." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "1. Abre la interfaz web de Immich (no se puede en la app móvil).\n2. Ve a Ajustes de la cuenta > Claves de API.\n3. Haz clic en “Nueva clave de API” y nómbrala “Immich Swipe”.\n4. En Permisos, selecciona:\n• Asset (Todos)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nOpcional:\n• albumAsset.delete (para quitar fotos de los álbumes)\n5. Haz clic en Crear, copia la clave y pégala aquí."
+            "value" : "1. Abre la interfaz web de Immich (no se puede en la app móvil).\n2. Ve a Ajustes de la cuenta > Claves de API.\n3. Haz clic en “Nueva clave de API” y nómbrala “Immich Swipe”.\n4. En Permisos, selecciona:\n• Asset (Todos)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nOpcional:\n• album.delete (para eliminar álbumes)\n• albumAsset.delete (para quitar fotos de los álbumes)\n5. Haz clic en Crear, copia la clave y pégala aquí."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "1. Ouvrez l’interface web Immich (impossible via l’application mobile).\n2. Allez dans Paramètres du compte > Clés d’API.\n3. Cliquez sur « Nouvelle clé d’API » et nommez-la « Immich Swipe ».\n4. Dans les permissions, sélectionnez :\n• Asset (Tous)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nFacultatif :\n• albumAsset.delete (pour retirer des photos des albums)\n5. Cliquez sur Créer, puis copiez et collez la clé ici."
+            "value" : "1. Ouvrez l’interface web Immich (impossible via l’application mobile).\n2. Allez dans Paramètres du compte > Clés d’API.\n3. Cliquez sur « Nouvelle clé d’API » et nommez-la « Immich Swipe ».\n4. Dans les permissions, sélectionnez :\n• Asset (Tous)\n• album.read\n• album.update\n• albumAsset.create\n• duplicate.read\n• user.read\n• userProfileImage.read\n• album.create\n\nFacultatif :\n• album.delete (pour supprimer des albums)\n• albumAsset.delete (pour retirer des photos des albums)\n5. Cliquez sur Créer, puis copiez et collez la clé ici."
           }
         }
       }
@@ -2086,6 +2126,22 @@
         }
       }
     },
+    "Check your connection and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Comprueba tu conexión e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
     "Choose what each swipe direction does" : {
       "localizations" : {
         "es" : {
@@ -2437,6 +2493,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Impossible de supprimer"
+          }
+        }
+      }
+    },
+    "Couldn't Delete Albums" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "No se pudieron eliminar los álbumes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impossible de supprimer les albums"
           }
         }
       }
@@ -2841,6 +2913,122 @@
         }
       }
     },
+    "Delete %lld Albums" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Delete %lld Album"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Delete %lld Albums"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Eliminar %lld álbum"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Eliminar %lld álbumes"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Supprimer %lld album"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Supprimer %lld albums"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete %lld Albums?" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Delete %lld Album?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Delete %lld Albums?"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "¿Eliminar %lld álbum?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "¿Eliminar %lld álbumes?"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Supprimer %lld album ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Supprimer %lld albums ?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Delete all" : {
       "localizations" : {
         "es" : {
@@ -2998,6 +3186,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "La suppression libère %@"
+          }
+        }
+      }
+    },
+    "Deleting…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Eliminando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Suppression…"
           }
         }
       }
@@ -3890,6 +4094,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Détails de l’image"
+          }
+        }
+      }
+    },
+    "Immich only lets an album's owner delete it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Immich solo permite eliminar un álbum a su propietario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Immich ne permet qu’au propriétaire d’un album de le supprimer."
           }
         }
       }
@@ -5150,6 +5370,22 @@
         }
       }
     },
+    "Only the owner of this album can delete it" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Solo el propietario de este álbum puede eliminarlo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Seul le propriétaire de cet album peut le supprimer"
+          }
+        }
+      }
+    },
     "Only unsorted" : {
       "localizations" : {
         "es" : {
@@ -6286,6 +6522,22 @@
         }
       }
     },
+    "Shared albums are deleted for everyone in them." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Los álbumes compartidos se eliminan para todos sus miembros."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Les albums partagés sont supprimés pour tous leurs membres."
+          }
+        }
+      }
+    },
     "Shares the original with another app." : {
       "localizations" : {
         "es" : {
@@ -7252,6 +7504,22 @@
         }
       }
     },
+    "The photos stay in your library. Deleting an album can't be undone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Las fotos permanecen en tu biblioteca. Eliminar un álbum no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Les photos restent dans votre bibliothèque. La suppression d’un album est définitive."
+          }
+        }
+      }
+    },
     "The server refused some changes. Check that your Immich API key has every permission Immich Swipe needs (see the README)." : {
       "localizations" : {
         "es" : {
@@ -8058,6 +8326,22 @@
         }
       }
     },
+    "Your API key is missing the %@ permission." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "A tu clave de API le falta el permiso %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Il manque la permission %@ à votre clé API."
+          }
+        }
+      }
+    },
     "Your API key is missing these permissions: %@. Add them to the key in Immich, then tap Try Again." : {
       "localizations" : {
         "es" : {
@@ -8086,6 +8370,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Il manque ces permissions à votre clé API : %@. Les fonctions qui en ont besoin ne marcheront pas tant que vous ne les aurez pas ajoutées à la clé dans Immich."
+          }
+        }
+      }
+    },
+    "Your API key may be missing the %@ permission." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Puede que a tu clave de API le falte el permiso %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Il manque peut-être la permission %@ à votre clé API."
           }
         }
       }

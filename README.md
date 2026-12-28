@@ -69,6 +69,7 @@ Following the principle of least privilege, give the API key only these permissi
 
 Optional permissions, needed only for the feature named:
 
+- `album.delete`: deleting albums from the home screen.
 - `albumAsset.delete`: removing a photo from an album in the add-to-album picker.
 
 ## 🛠️ Build

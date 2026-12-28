@@ -126,6 +126,13 @@ nonisolated struct ImmichClient: Sendable {
         }
     }
 
+    /// Deletes the album itself, for everyone it's shared with. Its photos stay in the library. Needs `album.delete`.
+    func deleteAlbum(id: String) async throws {
+        try await logFailure("AlbumRepository", "Error deleting album \(id)") {
+            try await sendWithoutResponse(.delete, "albums/\(id)")
+        }
+    }
+
     @discardableResult
     func addAssetsToAlbum(id: String, assetIDs: [String]) async throws -> [BulkIDResult] {
         try await logFailure("AlbumRepository", "Error adding assets to album \(id)") {

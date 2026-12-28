@@ -17,6 +17,13 @@ final class HomeModel {
     private(set) var errorMessage: String?
     /// Set when a deck or Duplicates changed what the server counts, so the counts on screen are out of date.
     private var serverChanged = false
+    /// Albums picked for deletion (Android's `selectedAlbumIds`). Home is selecting while any are left.
+    private(set) var selectedAlbumIDs: Set<String> = []
+    private(set) var isDeletingAlbums = false
+    /// Set when some selected albums couldn't be deleted. They stay selected, to try again.
+    private(set) var albumDeletionFailure: AlbumDeletionFailure?
+    /// Albums deleted from here. A load that began before the deletion mustn't bring them back.
+    private var deletedAlbumIDs: Set<String> = []
 
     let client: ImmichClient
     let userID: String
@@ -24,12 +31,14 @@ final class HomeModel {
     /// "Sync all" under the album list.
     let syncAll: SyncAllModel
     private let defaults: UserDefaults
+    private let listingCache: AssetListCache
 
     init(client: ImmichClient, userID: String, decisions: DecisionStore, defaults: UserDefaults = .standard, listingCache: AssetListCache = .shared) {
         self.client = client
         self.userID = userID
         self.decisions = decisions
         self.defaults = defaults
+        self.listingCache = listingCache
         syncAll = SyncAllModel(client: client, userID: userID, decisions: decisions, defaults: defaults, listingCache: listingCache)
     }
 
@@ -59,8 +68,8 @@ final class HomeModel {
         switch await albumsResult {
         case .success(let loaded):
             AppLog.i("Home", "Raw album list retrieved: \(loaded.count)")
-            loadedAlbums = loaded
-            if albums.isEmpty { albums = loaded }
+            loadedAlbums = loaded.filter { !deletedAlbumIDs.contains($0.id) }
+            if albums.isEmpty, let loadedAlbums { publish(loadedAlbums) }
             errorMessage = nil
         case .failure(let error) where error is CancellationError:
             wasCancelled = true
@@ -90,13 +99,19 @@ final class HomeModel {
                 wasCancelled = true
                 return false
             }
-            albums = refined.albums
-            for (albumID, isEmpty) in refined.nothingToSort {
+            publish(refined.albums.filter { !deletedAlbumIDs.contains($0.id) })
+            for (albumID, isEmpty) in refined.nothingToSort where !deletedAlbumIDs.contains(albumID) {
                 NothingToSort.set(isEmpty, albumID: albumID, userID: userID, defaults: defaults)
             }
             nothingToSort = NothingToSort.ids(userID: userID, defaults: defaults)
         }
         return true
+    }
+
+    /// Shows the loaded albums. A selected album that's gone drops out of the selection.
+    private func publish(_ loaded: [Album]) {
+        albums = loaded
+        selectedAlbumIDs.formIntersection(loaded.map(\.id))
     }
 
     /// A 403 means the API key lacks a permission: name the missing ones instead of showing "HTTP 403".
@@ -259,6 +274,73 @@ final class HomeModel {
         }
         if result.unreadableDecisions > 0 {
             lines.append(String(localized: "Skipped \(result.unreadableDecisions) rows that couldn't be read."))
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    // MARK: Deleting albums
+
+    /// The selected albums still on Home: one gone after a refresh drops out of the selection.
+    var selectedAlbums: [Album] { albums.filter { selectedAlbumIDs.contains($0.id) } }
+
+    var isSelecting: Bool { !selectedAlbums.isEmpty }
+
+    /// Only the user's own albums can be selected; smart collections and other people's albums can't.
+    func canDelete(_ album: Album) -> Bool { album.canDelete(userID: userID) }
+
+    func toggleSelection(_ album: Album) {
+        guard canDelete(album) else { return }
+        if selectedAlbumIDs.contains(album.id) { selectedAlbumIDs.remove(album.id) } else { selectedAlbumIDs.insert(album.id) }
+    }
+
+    func clearSelection() {
+        selectedAlbumIDs = []
+        albumDeletionFailure = nil
+    }
+
+    func dismissAlbumDeletionFailure() { albumDeletionFailure = nil }
+
+    /// Deletes the selected albums, but not their photos, nor the decisions made in them that aren't synced yet
+    /// (Android's `deleteSelectedAlbums`). Those that fail stay selected, to try again. Home loads again after.
+    func deleteSelectedAlbums() async {
+        let ids = selectedAlbums.map(\.id)
+        guard !ids.isEmpty, !isDeletingAlbums else { return }
+        isDeletingAlbums = true
+        albumDeletionFailure = nil
+
+        var errors: [String: Error] = [:]
+        for id in ids {
+            do { try await client.deleteAlbum(id: id) } catch { errors[id] = error }
+        }
+        // An album can be gone although its request failed, when only the answer got lost.
+        var failed = errors
+        if !errors.isEmpty, let remaining = try? await client.getAllAlbums().map(\.id) {
+            failed = errors.filter { remaining.contains($0.key) }
+        }
+        let deleted = Set(ids).subtracting(failed.keys)
+        deletedAlbumIDs.formUnion(deleted)
+        albums.removeAll { deleted.contains($0.id) }
+        selectedAlbumIDs.subtract(deleted)
+        if !failed.isEmpty {
+            albumDeletionFailure = AlbumDeletionFailure(errors: Array(failed.values))
+        }
+        for id in deleted {
+            // Its saved listings can't be opened any more. Decisions made in it stay, for "Sync All" to send.
+            await listingCache.removeListings(userID: userID, albumID: id)
+            NothingToSort.set(false, albumID: id, userID: userID, defaults: defaults)
+        }
+        isDeletingAlbums = false
+        // Photos that were only in a deleted album now count as "Not in Any Album".
+        if !deleted.isEmpty { await load() }
+    }
+
+    /// The confirmation's text: the albums by name, since a search or a collapsed group can hide some of them,
+    /// what happens to their photos, and a warning when any of them is shared.
+    func deletionMessage() -> String {
+        var lines = [selectedAlbums.map(\.albumName).joined(separator: "\n"), ""]
+        lines.append(String(localized: "The photos stay in your library. Deleting an album can't be undone."))
+        if selectedAlbums.contains(where: { $0.isShared(besides: userID) }) {
+            lines.append(String(localized: "Shared albums are deleted for everyone in them."))
         }
         return lines.joined(separator: "\n")
     }

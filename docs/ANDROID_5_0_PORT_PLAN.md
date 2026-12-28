@@ -193,14 +193,26 @@ Known gaps, both minor:
   list is made again when it ends. `sync()` reads the plan again first; if it differs from the list, the new
   list is shown and nothing is sent until another tap. es/fr strings added. Tests in `MyAppTests/SyncAllModelTests.swift`.
 
-### 4.3 Select albums with a long press and delete them (5fc0961)
-- [ ] `ImmichClient.swift`: `deleteAlbum(id:)` (DELETE `/albums/{id}`, needs the `album.delete` permission).
-- [ ] `HomeView.swift` / `HomeSections.swift`: a long press starts selecting, in the list and the grid. Smart
-  collections and other people's albums can't be selected.
-- [ ] "Delete N albums" takes the place of "Sync all". The confirmation names the albums and warns that a
-  shared album disappears for everyone. Only the album is deleted; its photos and unsynced decisions stay.
-- [ ] Albums that fail stay selected. Say so if the key is missing the permission.
-- [ ] Add `album.delete` (to delete albums) to the optional permissions on login and in the README (from 3.3).
+### 4.3 Select albums with a long press and delete them (5fc0961, 09c3ea0, 96571e4). Done
+- [x] `ImmichClient.swift`: `deleteAlbum(id:)` (DELETE `/albums/{id}`, needs the `album.delete` permission).
+  `Album.canDelete(userID:)` and `isShared(besides:)` as Android's `canDelete` and `isSharedByUser`.
+- [x] `HomeView.swift`: iOS Home has no grid, so only the list. A long press opens a context menu with "Select"
+  (for someone else's album it's greyed out, saying only the owner can delete it; smart collections and the
+  hidden "SKIP" album have none),
+  and VoiceOver gets "Select" as a row action. While selecting, a tap ticks or unticks an album instead of
+  opening it, smart collections and other people's albums fade and can't be tapped, the title says "N Selected"
+  and Cancel replaces Statistics and the profile. Unticking the last album ends the selection, as on Android.
+- [x] "Delete N Albums" (red) takes the place of "Sync All" (`Home/DeleteAlbums.swift`). The alert names the
+  albums, says the photos stay, and warns when one is shared that it goes for everyone. Only the album is
+  deleted: decisions made in it stay for Sync All; its saved listings and sync state, and its "nothing to sort"
+  mark, are dropped. Home loads again after.
+- [x] Albums that fail stay selected, and an alert gives each cause a line (`AlbumDeletionFailure`): a 403 names
+  the permission the server gives, or `album.delete`; a 400 says only an album's owner can delete it; anything
+  else says to check the connection. Try Again shows only with that last cause, and then the permission reads
+  "may be missing". An album gone although its request failed counts as deleted. Albums deleted from Home stay
+  out of loads that began earlier, and a load drops selected albums that are gone.
+- [x] `album.delete` (to delete albums) is under "Optional:" on login and in the README. es/fr strings added.
+  Tests in `MyAppTests/AlbumDeletionTests.swift`.
 
 ### 4.4 Celebration when you finish an album (398d0c9)
 - [ ] Replace or extend `FinishedView` (`SwipeDeckView.swift:1479`) with a new `Swipe/AlbumFinishedView.swift`:

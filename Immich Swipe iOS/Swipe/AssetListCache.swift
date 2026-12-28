@@ -58,6 +58,15 @@ nonisolated struct AssetListCache: Sendable {
         }
     }
 
+    /// Forgets an album's listings and what their last loads found, with and without archived photos, once the
+    /// album is deleted. Decisions made in it are kept elsewhere.
+    @concurrent func removeListings(userID: String, albumID: String) async {
+        for listing in [albumID, "\(albumID)-timeline"] {
+            try? FileManager.default.removeItem(at: file(userID: userID, albumID: listing))
+            try? FileManager.default.removeItem(at: stateFile(userID: userID, albumID: listing))
+        }
+    }
+
     /// What the last complete load of a listing found (Android's `album_sync_state`): the server's raw total, which
     /// counts other users' photos and hidden clips too, and how many photos the listing kept.
     struct SyncState: Codable, Equatable, Sendable {

@@ -183,6 +183,7 @@ struct LoginView: View {
             • album.create
 
             Optional:
+            • album.delete (to delete albums)
             • albumAsset.delete (to remove photos from albums)
             5. Click Create, then copy and paste the key here.
             """)
