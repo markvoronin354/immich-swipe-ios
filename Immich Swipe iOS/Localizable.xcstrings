@@ -836,6 +836,64 @@
         }
       }
     },
+    "^[%lld rotation](inflect: true) will wait for the next sync: the server couldn't say whether the photo already has edits." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld rotation will wait for the next sync: the server couldn't say whether the photo already has edits."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld rotations will wait for the next sync: the server couldn't say whether the photos already have edits."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld rotación esperará a la próxima sincronización: el servidor no pudo indicar si la foto ya tiene ediciones."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld rotaciones esperarán a la próxima sincronización: el servidor no pudo indicar si las fotos ya tienen ediciones."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld rotation attendra la prochaine synchronisation : le serveur n’a pas pu dire si la photo a déjà des modifications."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld rotations attendront la prochaine synchronisation : le serveur n’a pas pu dire si les photos ont déjà des modifications."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "1 group already has choices. Auto-select can leave it alone and only sort the rest, or replace its choices." : {
       "localizations" : {
         "es" : {
@@ -1292,6 +1350,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Tout est trié"
+          }
+        }
+      }
+    },
+    "An album is still applying its changes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Un álbum todavía está aplicando sus cambios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Un album applique encore ses modifications."
           }
         }
       }
@@ -2479,6 +2553,22 @@
         }
       }
     },
+    "Couldn't read the changes waiting to be sent." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "No se pudieron leer los cambios pendientes de enviar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impossible de lire les modifications en attente d’envoi."
+          }
+        }
+      }
+    },
     "Couldn't remove from %@. Your API key is missing the %@ permission." : {
       "localizations" : {
         "es" : {
@@ -3202,6 +3292,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Tout le reste a été appliqué. Touchez « Appliquer les modifications » pour réessayer le reste."
+          }
+        }
+      }
+    },
+    "Everything else was sent. Tap Sync All to try the rest again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Todo lo demás se envió. Toca Sincronizar todo para volver a intentar el resto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tout le reste a été envoyé. Touchez Tout synchroniser pour réessayer le reste."
           }
         }
       }
@@ -6896,6 +7002,96 @@
         }
       }
     },
+    "Sync All" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sincronizar todo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tout synchroniser"
+          }
+        }
+      }
+    },
+    "Sync All (%lld changes)" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Sync All (%lld change)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Sync All (%lld changes)"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Sincronizar todo (%lld cambio)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Sincronizar todo (%lld cambios)"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Tout synchroniser (%lld modification)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "Tout synchroniser (%lld modifications)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Sync All Albums" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sincronizar todos los álbumes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Synchroniser tous les albums"
+          }
+        }
+      }
+    },
     "Sync deletion with device" : {
       "localizations" : {
         "es" : {
@@ -7826,6 +8022,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Web"
+          }
+        }
+      }
+    },
+    "What's waiting changed. Check the list and tap Sync All again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Los cambios pendientes han cambiado. Revisa la lista y toca Sincronizar todo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Les modifications en attente ont changé. Vérifiez la liste et touchez de nouveau Tout synchroniser."
           }
         }
       }

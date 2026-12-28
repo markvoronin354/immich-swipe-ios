@@ -94,6 +94,9 @@ final class DeckModel {
     /// Called after the deck changed what the server counts (photos trashed, archived, locked or added to an
     /// album), so Home can load its counts again instead of keeping the old ones until a refresh.
     @ObservationIgnored var onServerChange: (() -> Void)?
+    /// Called when an apply starts and ends. It carries on after the deck closes, so Home holds back "Sync all",
+    /// which would send the same decisions again, until it's done.
+    @ObservationIgnored var onApplyingChange: ((Bool) -> Void)?
 
     /// The saved listing for this deck. Timeline-only listings are kept apart, so turning the setting
     /// on or off never starts from a listing with the wrong photos in it.
@@ -885,7 +888,9 @@ final class DeckModel {
 
     /// Decisions already sent to the server, from earlier sessions or an earlier apply.
     private var syncedIDs: Set<String> = []
-    private(set) var isApplying = false
+    private(set) var isApplying = false {
+        didSet { if isApplying != oldValue { onApplyingChange?(isApplying) } }
+    }
     private(set) var lastOutcome: ApplyOutcome?
     /// Goes up when cached images were dropped because photos changed on the server.
     private(set) var imageRevision = 0
@@ -927,7 +932,7 @@ final class DeckModel {
         }
     }
 
-    private nonisolated struct RotatedPhoto: Sendable {
+    nonisolated struct RotatedPhoto: Sendable {
         let id: String
         /// The thumbhash from before the edit. The new images are ready once the server's differs.
         let thumbhashBefore: String?
@@ -939,8 +944,8 @@ final class DeckModel {
     /// from the caches and `finish` is told which photos are ready. After the timeout it carries on anyway.
     ///
     /// Not tied to the deck: the caches must be cleared even if the screen has closed, or the next deck to show
-    /// the photo would get the old thumbnail from them.
-    private nonisolated static func showNewImages(
+    /// the photo would get the old thumbnail from them. "Sync all" on Home uses it too.
+    nonisolated static func showNewImages(
         of photos: [RotatedPhoto],
         client: ImmichClient,
         polling: RegenerationPolling,

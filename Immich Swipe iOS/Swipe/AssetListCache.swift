@@ -21,6 +21,21 @@ nonisolated struct AssetListCache: Sendable {
         try? JSONEncoder().encode(assets).write(to: url, options: .atomic)
     }
 
+    /// The saved copies of these assets from any of the user's listings, by ID (Android's `getCachedAssetFiles`).
+    /// "Sync all" has no deck to take them from, and needs their names to find their copies on the device.
+    @concurrent func assets(ids: Set<String>, userID: String) async -> [String: Asset] {
+        let folder = directory.appending(path: userID, directoryHint: .isDirectory)
+        guard !ids.isEmpty, let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return [:] }
+        var found: [String: Asset] = [:]
+        for url in files {
+            for asset in Self.read(url) ?? [] where ids.contains(asset.id) && found[asset.id] == nil {
+                found[asset.id] = asset
+            }
+            if found.count == ids.count { break }
+        }
+        return found
+    }
+
     /// Drops assets from every listing saved for the user, once they're deleted or locked.
     @concurrent func remove(assetIDs: Set<String>, userID: String) async {
         let folder = directory.appending(path: userID, directoryHint: .isDirectory)

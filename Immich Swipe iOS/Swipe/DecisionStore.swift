@@ -295,6 +295,24 @@ final class DecisionStore {
         try context.save()
     }
 
+    /// After an apply made without a deck ("Sync all"), takes off what the server now has: favourites still set
+    /// to the value sent, the sent turn from each rotation, and rotations never to be sent because Immich already
+    /// has edits for the photo. What changed again meanwhile stays to send, as the deck's `integrate` does.
+    func clearSentEdits(favorites: [String: Bool], rotations: [String: Int], droppedRotations: Set<String>, userID: String) throws {
+        let ids = Set(favorites.keys).union(rotations.keys).union(droppedRotations)
+        guard !ids.isEmpty else { return }
+        for record in try pendingEditRecords(userID: userID, assetIDs: ids) {
+            if let sent = favorites[record.assetID], record.favorite == sent { record.favorite = nil }
+            if let sent = rotations[record.assetID], let current = record.rotation {
+                let rest = ((current - sent) % 360 + 360) % 360
+                record.rotation = rest == 0 ? nil : rest
+            }
+            if droppedRotations.contains(record.assetID) { record.rotation = nil }
+            if record.favorite == nil, record.rotation == nil { context.delete(record) }
+        }
+        try context.save()
+    }
+
     func markSynced(assetIDs: some Collection<String>, userID: String) throws {
         try inSavedBatches(Array(Set(assetIDs))) { batch in
             for record in try records(userID: userID, assetIDs: Set(batch)) {

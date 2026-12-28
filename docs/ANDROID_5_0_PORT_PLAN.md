@@ -174,14 +174,24 @@ Known gaps, both minor:
 - [x] `albumAsset.delete` (to remove photos from albums) is under "Optional:" on login and in the README, where
   it had been in the required list. es/fr strings added. Tests in `DeckModelTests.swift`.
 
-### 4.2 "Sync all" from Home (ed16291). Needs 1.2 first.
-- [ ] A "Sync all" button under the album list, shown only when something is unsynced. It sends every
-  unsynced decision and favorite of the account, whichever album it was made in.
-- [ ] It first lists what will be sent. On an error the sheet stays open with the error.
-- [ ] If the server refuses the batch because a photo is gone, drop the decisions for missing photos and
-  send the rest again.
-- [ ] Delete the device copies too if "Sync deletion with device" is on.
-- [ ] Reuse `ApplyPlan.swift` / `ApplyChanges.swift`. The new code goes in `HomeModel.swift` / `HomeView.swift`.
+### 4.2 "Sync all" from Home (ed16291, 5f985a1). Done
+- [x] `Home/SyncAllSheet.swift`: a "Sync All (N changes)" button in a bar under the album list, shown only while
+  `totalProgress.unsynced` > 0. It sends every unsynced decision, favourite and rotation of the account,
+  whichever album it was made in (`Home/SyncAllModel.swift`, Android's `SyncAllViewModel`).
+- [x] The sheet first lists what will be sent with the deck review's `PlanLines`. On an error it stays open with
+  `OutcomeLines` and lists what's left; Sync All tries again. Home reloads after (everything if photos were
+  trashed, archived or locked, else the progress).
+- [x] No deck is open, so the plan comes from the store (`ApplyPlan.make(assets:decisions:...)`, sizes saved
+  with the decisions); the server is asked whether a rotated photo already has edits. If it can't say (other
+  than a 400/404 for a gone photo), that rotation waits for the next sync and the sheet says so. Rotations
+  skipped on edited photos alone still let it run, which clears them. Bookkeeping the deck's `integrate` does
+  is in `DecisionStore.clearSentEdits` and `AssetListCache.remove`. History as a deck apply.
+- [x] If a step fails (not a 403), the photos it left are checked one by one: a 400 or 404, a trashed photo or
+  another owner's drops their decisions and edits, and the rest is sent again, once, as on Android.
+- [x] "Sync deletion with device": names and sizes from the saved listings (`AssetListCache.assets(ids:userID:)`),
+  else from the server. A deck apply still running holds Sync All back (`DeckModel.onApplyingChange`), and the
+  list is made again when it ends. `sync()` reads the plan again first; if it differs from the list, the new
+  list is shown and nothing is sent until another tap. es/fr strings added. Tests in `MyAppTests/SyncAllModelTests.swift`.
 
 ### 4.3 Select albums with a long press and delete them (5fc0961)
 - [ ] `ImmichClient.swift`: `deleteAlbum(id:)` (DELETE `/albums/{id}`, needs the `album.delete` permission).

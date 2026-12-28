@@ -8,6 +8,7 @@ struct HomeView: View {
     @State private var model: HomeModel
     @State private var query = ""
     @State private var isShowingStatistics = false
+    @State private var isShowingSyncAll = false
     // Android starts with every album group collapsed except the special collections.
     @State private var expanded: Set<String> = ["Smart Collections"]
     @AppStorage(Setting.Key.backupWarningShown) private var backupWarningShown = Setting.Default.backupWarningShown
@@ -36,6 +37,15 @@ struct HomeView: View {
                 ContentUnavailableView.search(text: query)
             }
         }
+        // Under the list, as on Android, and only while something is waiting to be sent from any album.
+        .safeAreaBar(edge: .bottom) {
+            if model.hasLoaded, model.totalProgress.unsynced > 0 {
+                SyncAllButton(count: model.totalProgress.unsynced, isSyncing: model.syncAll.isSyncing) { isShowingSyncAll = true }
+            }
+        }
+        .sheet(isPresented: $isShowingSyncAll, onDismiss: { model.syncAll.reset() }) {
+            SyncAllSheet(home: model)
+        }
         .searchable(text: $query, prompt: "Search albums")
         .navigationTitle("Immich Swipe")
         .navigationDestination(for: HomeEntry.self) { entry in
@@ -57,6 +67,7 @@ struct HomeView: View {
                         shuffleSeed: session.shuffleSeed
                     )
                     deck.onServerChange = { [model] in model.noteServerChange() }
+                    deck.onApplyingChange = { [model] in model.noteDeckApplying($0) }
                     return deck
                 }())
             }

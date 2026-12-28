@@ -97,23 +97,7 @@ private struct ApplyPanel: View {
     var body: some View {
         let plan = model.plan
         Section {
-            if plan.isEmpty {
-                Label("Nothing is waiting to be applied.", systemImage: "checkmark.circle")
-                    .foregroundStyle(.secondary)
-            } else {
-                PlanLine(title: "Move to the Immich trash", systemImage: "trash", count: plan.delete.count, detail: bytes(plan.bytesToFree))
-                PlanLine(title: "Archive", systemImage: "archivebox", count: plan.archive.count)
-                PlanLine(title: "Move to the locked folder", systemImage: "lock", count: plan.lock.count)
-                PlanLine(title: "Favorite changes", systemImage: "heart", count: plan.favoritesOn.count + plan.favoritesOff.count)
-                PlanLine(title: "Rotate", systemImage: "rotate.right", count: plan.rotations.count)
-                PlanLine(title: "Keep as they are", systemImage: "checkmark", count: plan.keep.count)
-            }
-
-            if !plan.skippedRotationIDs.isEmpty {
-                Text("^[\(plan.skippedRotationIDs.count) photo](inflect: true) already edited in Immich won't be rotated, so an existing crop isn't lost.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            PlanLines(plan: plan)
 
             if let outcome = model.lastOutcome {
                 OutcomeLines(outcome: outcome)
@@ -122,6 +106,32 @@ private struct ApplyPanel: View {
             Text("Apply to Server")
         } footer: {
             Text("Deleted photos go to the Immich trash, which keeps them for 30 days by default, so you can still restore them.")
+        }
+    }
+}
+
+/// One line per kind of change in a plan, and the rotations left alone. "Sync all" on Home lists its plan with it too.
+struct PlanLines: View {
+    let plan: ApplyPlan
+
+    var body: some View {
+        // Only skipped rotations left: the note below says why nothing is sent.
+        if plan.isEmpty, plan.skippedRotationIDs.isEmpty {
+            Label("Nothing is waiting to be applied.", systemImage: "checkmark.circle")
+                .foregroundStyle(.secondary)
+        } else {
+            PlanLine(title: "Move to the Immich trash", systemImage: "trash", count: plan.delete.count, detail: bytes(plan.bytesToFree))
+            PlanLine(title: "Archive", systemImage: "archivebox", count: plan.archive.count)
+            PlanLine(title: "Move to the locked folder", systemImage: "lock", count: plan.lock.count)
+            PlanLine(title: "Favorite changes", systemImage: "heart", count: plan.favoritesOn.count + plan.favoritesOff.count)
+            PlanLine(title: "Rotate", systemImage: "rotate.right", count: plan.rotations.count)
+            PlanLine(title: "Keep as they are", systemImage: "checkmark", count: plan.keep.count)
+        }
+
+        if !plan.skippedRotationIDs.isEmpty {
+            Text("^[\(plan.skippedRotationIDs.count) photo](inflect: true) already edited in Immich won't be rotated, so an existing crop isn't lost.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -207,8 +217,10 @@ private struct PlanLine: View {
 }
 
 /// What the last apply did: a success line, or one line per step that failed.
-private struct OutcomeLines: View {
+struct OutcomeLines: View {
     let outcome: ApplyOutcome
+    /// Names the button that tries again: Sync All on Home instead of Apply Changes.
+    var isSyncAll = false
 
     var body: some View {
         if !outcome.hasFailures {
@@ -234,8 +246,14 @@ private struct OutcomeLines: View {
                     Text("The server refused some changes. Check that your Immich API key has every permission Immich Swipe needs (see the README).")
                         .font(.footnote)
                 }
-                Text("Everything else was applied. Tap Apply Changes to try the rest again.")
-                    .font(.footnote)
+                Group {
+                    if isSyncAll {
+                        Text("Everything else was sent. Tap Sync All to try the rest again.")
+                    } else {
+                        Text("Everything else was applied. Tap Apply Changes to try the rest again.")
+                    }
+                }
+                .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }

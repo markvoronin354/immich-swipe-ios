@@ -42,11 +42,24 @@ nonisolated struct ApplyPlan: Equatable, Sendable {
     ///   - favorites: Local favourite changes, by asset ID.
     ///   - rotations: Local rotations in degrees, by asset ID.
     static func make(deck: Deck, pending: Set<String>, favorites: [String: Bool], rotations: [String: Int]) -> ApplyPlan {
+        make(assets: deck.assets, decision: { pending.contains($0) ? deck.decision(for: $0) : nil }, favorites: favorites, rotations: rotations)
+    }
+
+    /// A plan without a deck, for "Sync all" on Home (Android's `SyncAllViewModel`).
+    ///
+    /// - Parameters:
+    ///   - assets: Every photo with something to send. Only their IDs, file sizes and `isEdited` are read.
+    ///   - decisions: Decisions not yet applied, by asset ID.
+    static func make(assets: [Asset], decisions: [String: SwipeDecision], favorites: [String: Bool], rotations: [String: Int]) -> ApplyPlan {
+        make(assets: assets, decision: { decisions[$0] }, favorites: favorites, rotations: rotations)
+    }
+
+    private static func make(assets: [Asset], decision pendingDecision: (String) -> SwipeDecision?, favorites: [String: Bool], rotations: [String: Int]) -> ApplyPlan {
         var plan = ApplyPlan()
-        for asset in deck.assets {
+        for asset in assets {
             var isBeingDeleted = false
             var isBeingLocked = false
-            if pending.contains(asset.id), let decision = deck.decision(for: asset.id) {
+            if let decision = pendingDecision(asset.id) {
                 switch decision {
                 case .keep: plan.keep.append(asset)
                 case .delete:

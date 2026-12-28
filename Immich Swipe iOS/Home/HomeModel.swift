@@ -21,13 +21,16 @@ final class HomeModel {
     let client: ImmichClient
     let userID: String
     let decisions: DecisionStore
+    /// "Sync all" under the album list.
+    let syncAll: SyncAllModel
     private let defaults: UserDefaults
 
-    init(client: ImmichClient, userID: String, decisions: DecisionStore, defaults: UserDefaults = .standard) {
+    init(client: ImmichClient, userID: String, decisions: DecisionStore, defaults: UserDefaults = .standard, listingCache: AssetListCache = .shared) {
         self.client = client
         self.userID = userID
         self.decisions = decisions
         self.defaults = defaults
+        syncAll = SyncAllModel(client: client, userID: userID, decisions: decisions, defaults: defaults, listingCache: listingCache)
     }
 
     /// Fetches albums, counts and version from the server in parallel, then refreshes local progress.
@@ -198,6 +201,22 @@ final class HomeModel {
 
     /// Something opened from Home changed what the server counts.
     func noteServerChange() { serverChanged = true }
+
+    /// A deck's apply started or ended. It can end while Home is showing, so the counts to apply are read again.
+    func noteDeckApplying(_ isApplying: Bool) {
+        syncAll.noteDeckApplying(isApplying)
+        if !isApplying { Task { await refreshProgress() } }
+    }
+
+    /// After "Sync all": everything is loaded again if the server's counts changed (Android's `refreshAlbums`),
+    /// otherwise only the local progress.
+    func refresh(after syncAll: SyncAllModel.Result) async {
+        if syncAll.changedServer {
+            await load()
+        } else {
+            await refreshProgress()
+        }
+    }
 
     /// Called when Home reappears: loads everything again if the server changed meanwhile (Android 013ee76),
     /// so an album finished with deletions doesn't stay "In progress" until a manual refresh. Otherwise only
