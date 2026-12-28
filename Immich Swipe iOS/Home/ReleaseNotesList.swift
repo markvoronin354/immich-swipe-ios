@@ -54,6 +54,16 @@ extension ReleaseNotes {
                 text: LocalizedStringResource("Favorites and rotations waiting to be sent survive a restart, and copies on your device are deleted only on an exact match.", comment: "What's new in 1.2: text of a note.")
             ),
             NewsItem(
+                systemImage: "character.bubble",
+                title: LocalizedStringResource("Right numbers in French and Spanish", comment: "What's new in 1.2: title of a note."),
+                text: LocalizedStringResource("Some counts showed huge, wrong numbers in French and Spanish. They're correct now.", comment: "What's new in 1.2: text of a note.")
+            ),
+            NewsItem(
+                systemImage: "server.rack",
+                title: LocalizedStringResource("Immich 1.135 or newer", comment: "What's new in 1.2: title of a note."),
+                text: LocalizedStringResource("The app now needs Immich 1.135 or newer, as older servers can show the wrong photos in an album.", comment: "What's new in 1.2: text of a note.")
+            ),
+            NewsItem(
                 systemImage: "gift",
                 title: LocalizedStringResource("What's new, right here", comment: "What's new in 1.2: title of a note about this What's New sheet."),
                 text: LocalizedStringResource("After an update, this sheet shows what changed. Open it again from the version line in your account.", comment: "What's new in 1.2: text of a note about this What's New sheet.")

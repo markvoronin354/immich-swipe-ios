@@ -4746,6 +4746,23 @@
         }
       }
     },
+    "Immich 1.135 or newer" : {
+      "comment" : "What's new in 1.2: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immich 1.135 o posterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immich 1.135 ou plus récent"
+          }
+        }
+      }
+    },
     "Immich only lets an album's owner delete it." : {
       "localizations" : {
         "es" : {
@@ -7255,6 +7272,23 @@
         }
       }
     },
+    "Right numbers in French and Spanish" : {
+      "comment" : "What's new in 1.2: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Números correctos en francés y español"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des nombres justes en français et en espagnol"
+          }
+        }
+      }
+    },
     "Rotate" : {
       "localizations" : {
         "es" : {
@@ -7942,6 +7976,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Certaines modifications n’ont pas abouti"
+          }
+        }
+      }
+    },
+    "Some counts showed huge, wrong numbers in French and Spanish. They're correct now." : {
+      "comment" : "What's new in 1.2: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos recuentos mostraban números enormes y equivocados en francés y español. Ahora son correctos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains décomptes affichaient des nombres énormes et faux en français et en espagnol. Ils sont maintenant corrects."
           }
         }
       }
@@ -8762,6 +8813,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Cette adresse a répondu, mais il ne semble pas s’agir d’un serveur Immich."
+          }
+        }
+      }
+    },
+    "The app now needs Immich 1.135 or newer, as older servers can show the wrong photos in an album." : {
+      "comment" : "What's new in 1.2: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La app necesita ahora Immich 1.135 o posterior, porque los servidores más antiguos pueden mostrar fotos equivocadas en un álbum."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app nécessite désormais Immich 1.135 ou plus récent, car les serveurs plus anciens peuvent afficher les mauvaises photos dans un album."
           }
         }
       }
