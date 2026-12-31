@@ -314,9 +314,9 @@ Known gaps, both minor:
 ## Phase 6: after 5.0.0
 
 ### 6.1 Undo while a card flies off (23eab34). Done
-- [x] The Undo button, its shortcut and the viewer's Undo do nothing during the flight (`CardMotion.undoFromButton`).
-  The swipe already stayed with its own photo on iOS, but then moved the deck past the one Undo had brought back.
-  Android drops the swipe instead. Tests in `DeckModelTests`.
+- [x] The Undo button, its shortcut and the viewer's Undo wait for the flight to end and then take back that swipe
+  (`CardMotion.undoFromButton`). The swipe already stayed with its own photo on iOS, but then moved the deck past the
+  one Undo had brought back. Android drops the swipe instead. Tests in `DeckModelTests`.
 - [x] A timeline thumbnail tapped during the flight is shown once the swipe has landed (`CardMotion.jump`).
 
 ### 6.2 Rounded corners on the photo itself (3cb16bd). Done
@@ -337,7 +337,8 @@ Known gaps, both minor:
 - [x] `Swipe/CardFlight.swift`: the card leaves at the speed it was let go of (up to 3200 pt/s) and speeds up steadily,
   so a flick is quicker than a slow release. It drifts on along the other axis; in the viewer that axis goes back to
   the middle, as on Android. Buttons, keys and taps leave at full speed. Tests in `CardFlightTests`.
-- [x] A card or page now flies at least its own width, so it is gone before it is taken away on an iPad too.
+- [x] A card or page flies just far enough to be gone, however it leans (`CardFlight.distanceToClear`), and a viewer
+  page leans less on an iPad, as the card does. Longer flights speed up more, so an iPad's take no longer.
 - [x] The card's pull-down undo keeps its short slide and fade, which iOS chose over Android's.
 
 ### 6.5 Fades (f6473a3, 1ef028f). Done

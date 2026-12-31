@@ -303,7 +303,7 @@ struct DeckModelTests {
         #expect(model.saveError == nil)
     }
 
-    @Test func theUndoButtonIsIgnoredWhileACardFliesOff() async {
+    @Test func undoTappedWhileACardFliesOffTakesBackThatSwipe() async {
         serveThreePages()
         let model = makeModel(.all)
         await model.load()
@@ -312,6 +312,7 @@ struct DeckModelTests {
 
         // Without a view the flight ends within `fly`, so Undo is tapped as the card starts to move.
         let motion = CardMotion()
+        motion.cardSize = CGSize(width: 388, height: 640)
         var tappedInFlight = false
         withObservationTracking { _ = motion.offset } onChange: {
             MainActor.assumeIsolated {
@@ -321,10 +322,14 @@ struct DeckModelTests {
         }
         motion.fly(.delete, toward: .leading, in: model)
 
-        // The photo sorted before stays sorted, and the swipe landed on its own photo.
+        // The photo sorted before stays sorted, and the one just swiped is back.
         #expect(tappedInFlight)
+        #expect(model.deck.decisions == ["e": .keep])
+        #expect(model.deck.current?.id == "d")
+
+        // Only once: the next swipe stays.
+        motion.fly(.keep, toward: .trailing, in: model)
         #expect(model.deck.history == ["e", "d"])
-        #expect(model.deck.current?.id == "c")
     }
 
     @Test func aTimelineTapWhileACardFliesOffIsKeptUntilItLands() async {
@@ -334,6 +339,7 @@ struct DeckModelTests {
 
         // Without a view the flight ends within `fly`, so the thumbnail is tapped as the card starts to move.
         let motion = CardMotion()
+        motion.cardSize = CGSize(width: 388, height: 640)
         withObservationTracking { _ = motion.offset } onChange: {
             MainActor.assumeIsolated {
                 #expect(motion.isFlying)

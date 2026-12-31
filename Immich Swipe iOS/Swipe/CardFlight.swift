@@ -6,6 +6,8 @@ import SwiftUI
 nonisolated struct CardFlight: Equatable {
     /// In points per second squared. Lower is softer.
     static let acceleration = 10_000.0
+    /// About a phone's flight. Longer ones, on an iPad, speed up more to match, so they don't take longer.
+    static let phoneDistance = 600.0
     /// In points per second. Keeps the hardest flicks visible, and is the speed of a swipe made with a button,
     /// a key or a tap, which has none of its own.
     static let maxLaunchSpeed = 3_200.0
@@ -28,8 +30,9 @@ nonisolated struct CardFlight: Equatable {
             coasted = 1
             return
         }
-        let endSpeed = (launchSpeed * launchSpeed + 2 * Self.acceleration * distance).squareRoot()
-        duration = (endSpeed - launchSpeed) / Self.acceleration
+        let acceleration = Self.acceleration * max(distance / Self.phoneDistance, 1)
+        let endSpeed = (launchSpeed * launchSpeed + 2 * acceleration * distance).squareRoot()
+        duration = (endSpeed - launchSpeed) / acceleration
         coasted = min(launchSpeed * duration / distance, 1)
     }
 
@@ -39,6 +42,26 @@ nonisolated struct CardFlight: Equatable {
             startControlPoint: UnitPoint(x: 1.0 / 3, y: coasted / 3),
             endControlPoint: UnitPoint(x: 2.0 / 3, y: (1 + coasted) / 3)
         )
+    }
+
+    /// How far sideways a card has to go before none of it shows. It leans further the further it goes, which
+    /// swings a corner back into view, the more so on an iPad.
+    ///
+    /// - Parameters:
+    ///   - size: The card's, in the middle of a screen `margin` wider on each side.
+    ///   - rise: How far it is below the middle, before leaning.
+    ///   - lean: Degrees for each point sideways; negative for a card held by its lower half.
+    ///   - turnsInPlace: Whether it turns about its own middle, as the viewer's pages do, rather than the screen's.
+    static func distanceToClear(_ size: CGSize, margin: CGFloat, rise: CGFloat = 0, lean: Double, turnsInPlace: Bool = false) -> CGFloat {
+        let edge = size.width / 2 + margin
+        var distance = size.width
+        while distance < size.width * 4 {
+            let angle = distance * lean * .pi / 180
+            let middle = turnsInPlace ? distance : distance * cos(angle) - rise * sin(angle)
+            if middle - (size.width * abs(cos(angle)) + size.height * abs(sin(angle))) / 2 >= edge { break }
+            distance += 10
+        }
+        return distance
     }
 
     var animation: Animation { .timingCurve(curve, duration: duration) }

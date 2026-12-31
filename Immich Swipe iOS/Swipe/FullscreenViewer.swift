@@ -22,6 +22,10 @@ struct FullscreenViewer: View {
     /// How far the current page has been dragged.
     @State private var dragOffset: CGSize = .zero
     @State private var isFlying = false
+    /// Undo was tapped while a page was flying off.
+    @State private var isUndoWaiting = false
+    /// Where the Undo button is on screen while the page is at rest.
+    @State private var undoFrame: CGRect = .zero
     @State private var isHolding = false
     @State private var wasPlayingBeforeHold = false
     @State private var isZoomed = false
@@ -49,8 +53,8 @@ struct FullscreenViewer: View {
     private static let fadeDistance: CGFloat = 400
     /// The viewer's size, which says how far a page has to fly to be gone.
     @State private var size: CGSize = .zero
-    /// 2000 px, or further where the screen is wider: where a page swiped sideways flies to.
-    private var flyDistance: CGFloat { max(800, size.width + 100) }
+    /// Where a page swiped sideways flies to: just clear of the screen, however it leans.
+    private var flyDistance: CGFloat { CardFlight.distanceToClear(size, margin: 8, lean: tilt * ViewerPage.lean(width: size.width), turnsInPlace: true) }
     /// Android flies a page swiped down off the window.
     private var verticalFlyDistance: CGFloat { max(800, size.height + 100) }
     /// 500 px: the next page is full size once the current one is this far aside.
@@ -79,6 +83,7 @@ struct FullscreenViewer: View {
                     livePhotoPlayer: livePhotoPlayer,
                     isCurrent: true,
                     offset: dragOffset,
+                    width: size.width,
                     tilt: tilt,
                     fade: fade,
                     controlsVisible: controlsVisible && !isHolding,
@@ -147,12 +152,8 @@ struct FullscreenViewer: View {
             drag: drag,
             swipe: { swipe($0, toward: $1) },
             close: { dismiss() },
-            undo: {
-                // As on the card: a swipe still flying off isn't recorded yet, and would skip the photo brought back.
-                guard !isFlying else { return }
-                if model.deck.canUndo { feedback.signal(.undo) }
-                model.undo()
-            },
+            undo: undo,
+            undoMoved: { if !isFlying, dragOffset == .zero { undoFrame = $0 } },
             favorite: {
                 feedback.signal(.favorite)
                 model.toggleFavoriteForCurrent()
@@ -165,8 +166,20 @@ struct FullscreenViewer: View {
         )
     }
 
+    /// As on the card: a swipe still flying off lands first, and is then the one taken back.
+    private func undo() {
+        if isFlying || model.deck.canUndo { feedback.signal(.undo) }
+        if isFlying { isUndoWaiting = true } else { model.undo() }
+    }
+
     /// Tap to swipe on the edges, as on the card. Not while zoomed in.
     private func tap(at point: CGPoint, in size: CGSize) -> Bool {
+        // The buttons leave with a page that flies off, and the next page's only work once it's there. So a tap where
+        // Undo is drawn lands here, on the touch layer, which stays.
+        if isFlying, controlsVisible, undoFrame.contains(point) {
+            undo()
+            return true
+        }
         guard !isZoomed, let edge = CardTapRules.edge(atX: point.x, width: size.width, tapToSwipe: prefs.tapToSwipe) else {
             return false
         }
@@ -248,6 +261,8 @@ struct FullscreenViewer: View {
             transaction.disablesAnimations = true
             withTransaction(transaction) {
                 model.swipe(action, on: assetID)
+                if isUndoWaiting { model.undo() }
+                isUndoWaiting = false
                 dragOffset = .zero
             }
             isFlying = false
@@ -287,6 +302,8 @@ struct FullscreenViewer: View {
             } completion: {
                 isRestoring = false
                 isFlying = false
+                if isUndoWaiting { model.undo() }
+                isUndoWaiting = false
             }
         }
     }
@@ -318,6 +335,8 @@ struct ViewerActions {
     var swipe: (SwipeAction, Edge) -> Void = { _, _ in }
     var close: () -> Void = {}
     var undo: () -> Void = {}
+    /// Told where the Undo button is on screen.
+    var undoMoved: (CGRect) -> Void = { _ in }
     var favorite: () -> Void = {}
     var mute: () -> Void = {}
     var toggleLivePhoto: () -> Void = {}
@@ -330,7 +349,7 @@ struct ViewerActions {
 
 /// One asset in the viewer: its media, the controls over it and the Keep / Delete stamp. The page waiting
 /// behind the current one is only a picture: no touches, no video, no original.
-private struct ViewerPage: View {
+struct ViewerPage: View {
     let asset: Asset
     let model: DeckModel
     let videoPlayer: DeckVideoPlayer
@@ -341,6 +360,8 @@ private struct ViewerPage: View {
     /// then jumps up when it becomes the current page.
     var scale: CGFloat = 1
     var offset: CGSize = .zero
+    /// The viewer's width.
+    var width: CGFloat = 0
     /// From where the page was grabbed (`CardTilt`).
     var tilt = 1.0
     var fade: Double = 1
@@ -385,7 +406,10 @@ private struct ViewerPage: View {
     }
 
     /// A degree per 24 points, as before, scaled by where the page was grabbed.
-    private var lean: Angle { .degrees(offset.width / 24 * tilt) }
+    private var lean: Angle { .degrees(offset.width * tilt * Self.lean(width: width)) }
+
+    /// Degrees for each point sideways: Android's on a phone, less on a wider screen, whose corners would swing around.
+    static func lean(width: CGFloat) -> Double { 1 / max(24, width / 17.5) }
 
     /// Before the video's player is ready, and while it buffers. Shown after half a second, so a quick
     /// start doesn't flicker.
@@ -616,6 +640,7 @@ private struct ViewerControls: View {
             ViewerAction(title: "Undo", systemImage: "arrow.uturn.backward", showsLabel: showsLabels, action: actions.undo)
                 .disabled(!canUndo)
                 .opacity(canUndo ? 1 : 0.38)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { actions.undoMoved($0) }
                 .frame(maxWidth: .infinity)
 
             ViewerAction(

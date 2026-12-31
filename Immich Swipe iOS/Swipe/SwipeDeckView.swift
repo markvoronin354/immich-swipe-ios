@@ -716,7 +716,7 @@ private struct CardStack: View {
                         isCutShort: motion.isFlying || outgoing.id == current.id,
                         onFaded: model.outgoingCardFaded
                     ) {
-                        SwipeCard(asset: outgoing, imageRequest: model.previewRequest(for: outgoing), rotation: model.rotation(of: outgoing), imageRevision: model.imageRevision, actions: backCardActions(for: outgoing), controlsVisibility: controls.visibility(autoHide: autoHidesButtons))
+                        SwipeCard(asset: outgoing, imageRequest: model.previewRequest(for: outgoing), rotation: model.rotation(of: outgoing), imageRevision: model.imageRevision, fullResolutionRequest: showsOriginal(outgoing) ? model.originalRequest(for: outgoing) : nil, actions: backCardActions(for: outgoing), controlsVisibility: controls.visibility(autoHide: autoHidesButtons))
                     }
                     .id("outgoing-\(outgoing.id)")
                     .transition(.identity)
@@ -797,11 +797,9 @@ private struct CardStack: View {
         return actions
     }
 
-    /// The top card's lean while dragged: a degree per 25 points on a phone. A wider card (iPad) leans per
-    /// share of its width instead, so it slides sideways rather than swinging its far larger corners around.
-    /// Scaled by where the card was grabbed (`CardMotion.tiltFactor`).
+    /// The top card's lean while dragged (`CardMotion.lean`).
     private var tilt: Angle {
-        .degrees(motion.offset.width / max(25, cardSize.width / 15) * motion.tiltFactor)
+        .degrees(motion.offset.width * motion.lean)
     }
 
     /// How small the card shrinks to while it is dropped on the strip (Android's `DropScale`).
@@ -1093,6 +1091,11 @@ final class CardMotion {
     /// springs back or flies off leaning the same way.
     var tiltFactor = 1.0
 
+    /// The top card's lean while dragged, in degrees a point: a degree per 25 points on a phone. A wider card (iPad)
+    /// leans per share of its width instead, so it slides sideways rather than swinging its far larger corners around.
+    /// Scaled by where the card was grabbed.
+    var lean: Double { tiltFactor / max(25, cardSize.width / 15) }
+
     /// The haptic for the last action taken without dragging the card.
     private(set) var feedback = ActionFeedback()
 
@@ -1139,31 +1142,31 @@ final class CardMotion {
         }
     }
 
-    /// The Undo button and its shortcut. Ignored while a card flies off: that swipe isn't recorded until it
-    /// lands, so undoing now would bring back the photo before it, and the swipe would then skip past that one.
+    /// Tapped while a card was moving by itself, to carry out once it's done. The last tap counts.
+    private enum WaitingTap { case undo, jump(Asset.ID) }
+    private var waitingTap: WaitingTap?
+
+    /// The Undo button and its shortcut. A card flying off lands first: its swipe isn't recorded until then, so undoing
+    /// at once would bring back the photo before it, and the swipe would then skip past that one. Once it has landed,
+    /// Undo takes back that very swipe.
     func undoFromButton(in model: DeckModel) {
-        guard !isFlying else { return }
         signal(.undo)
-        model.undo()
+        if isFlying { waitingTap = .undo } else { model.undo() }
     }
 
-    /// A photo tapped in the timeline while a card was moving by itself, to go to once it's done.
-    private var waitingJump: Asset.ID?
-
-    /// Shows a photo tapped in the timeline. A card flying off lands first: its swipe isn't recorded until then, and
-    /// would move the deck on from the photo tapped.
+    /// Shows a photo tapped in the timeline, after a card flying off has landed: its swipe would move the deck on
+    /// from the photo tapped.
     func jump(to assetID: Asset.ID, in model: DeckModel) {
-        if isFlying {
-            waitingJump = assetID
-        } else {
-            model.move(toAssetID: assetID)
-        }
+        if isFlying { waitingTap = .jump(assetID) } else { model.move(toAssetID: assetID) }
     }
 
-    private func finishWaitingJump(in model: DeckModel) {
-        guard let assetID = waitingJump else { return }
-        waitingJump = nil
-        model.move(toAssetID: assetID)
+    private func carryOutWaitingTap(in model: DeckModel) {
+        defer { waitingTap = nil }
+        switch waitingTap {
+        case .undo: model.undo()
+        case .jump(let assetID): model.move(toAssetID: assetID)
+        case nil: break
+        }
     }
 
     /// Undo by pulling down: the card slips a short way down while fading out, then the previous card
@@ -1191,7 +1194,7 @@ final class CardMotion {
                 self.isRestoring = false
                 self.isFlying = false
                 self.heldBackCard = nil
-                self.finishWaitingJump(in: model)
+                self.carryOutWaitingTap(in: model)
             }
         }
     }
@@ -1225,27 +1228,34 @@ final class CardMotion {
         isFlying = true
         // Clear of the screen above or below even on an iPad, where the card is far taller than 900 points.
         let vertical = max(900, cardSize.height + 300)
-        let horizontal = max(700, cardSize.width + 150)
-        let flight: CardFlight
+        let path: CardFlight
         var target = offset
         switch edge {
         case .trailing, .leading:
-            target.width = edge == .trailing ? max(horizontal, offset.width) : min(-horizontal, offset.width)
-            flight = CardFlight(from: offset.width, to: target.width, velocity: velocity?.width)
-            target.height += flight.drift(velocity: velocity?.height ?? 0)
+            // Just clear of the screen: any further only delays the next card. The drift, which depends on the
+            // flight, moves a leaning card nearer or further, so it's worked out from a first go.
+            let away: CGFloat = edge == .trailing ? 1 : -1
+            func flight(rise: CGFloat) -> CardFlight {
+                let clear = CardFlight.distanceToClear(cardSize, margin: 28, rise: rise, lean: lean)
+                target.width = away * max(clear, abs(offset.width))
+                return CardFlight(from: offset.width, to: target.width, velocity: velocity?.width)
+            }
+            let drift = flight(rise: offset.height).drift(velocity: velocity?.height ?? 0)
+            path = flight(rise: offset.height + drift)
+            target.height += drift
         case .top, .bottom:
             target.height = edge == .bottom ? max(vertical, offset.height) : min(-vertical, offset.height)
-            flight = CardFlight(from: offset.height, to: target.height, velocity: velocity?.height)
-            target.width += flight.drift(velocity: velocity?.width ?? 0)
+            path = CardFlight(from: offset.height, to: target.height, velocity: velocity?.height)
+            target.width += path.drift(velocity: velocity?.width ?? 0)
         }
-        withAnimation(flight.animation) {
+        withAnimation(path.animation) {
             offset = target
         } completion: {
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) {
                 model.swipe(action, on: assetID)
-                self.finishWaitingJump(in: model)
+                self.carryOutWaitingTap(in: model)
                 self.offset = .zero
             }
             self.isFlying = false
