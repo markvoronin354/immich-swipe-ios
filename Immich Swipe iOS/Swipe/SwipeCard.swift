@@ -101,6 +101,9 @@ struct SwipeCardActions {
     /// The original is on its way; the button shows a spinner until it arrives.
     var isLoadingFullResolution = false
     var toggleFullResolution: () -> Void
+    /// Full resolution stays on for the next photos too, so the button shows a lock.
+    var isFullResolutionLocked = false
+    var toggleFullResolutionLock: () -> Void = {}
     /// The file size, set only while the deck is sorted by size.
     var sizeText: String?
     /// The deck's player, set only while it is playing this card's video.
@@ -477,16 +480,52 @@ private struct CornerButtons: View {
             }
             .buttonStyle(.plain)
         case .fullResolution:
-            CardIconButton(
+            // Not a Button, for the same reason as the Immich one: holding it locks full resolution on.
+            CardIconLabel(
                 title: "Full-res",
                 systemImage: CardGlyph.hd,
                 isActive: actions.isFullResolution,
                 isBusy: actions.isLoadingFullResolution,
-                action: actions.toggleFullResolution
+                isLocked: actions.isFullResolutionLocked
             )
+            .contentShape(.circle)
+            .modifier(FullResolutionPress(
+                isOn: actions.isFullResolution,
+                isLocked: actions.isFullResolutionLocked,
+                toggle: actions.toggleFullResolution,
+                toggleLock: actions.toggleFullResolutionLock
+            ))
         case .people:
             CardIconButton(title: "People", systemImage: CardButton.people.symbol, action: actions.editPeople)
         }
+    }
+}
+
+/// A tap turns full resolution on or off, and holding locks it on, or turns it off when it already stays on.
+/// Shared by the card's button and the full-screen viewer's.
+struct FullResolutionPress: ViewModifier {
+    let isOn: Bool
+    let isLocked: Bool
+    let toggle: () -> Void
+    let toggleLock: () -> Void
+
+    @State private var holds = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onTapGesture(perform: toggle)
+            .onLongPressGesture(minimumDuration: 0.4) {
+                holds += 1
+                toggleLock()
+            }
+            .sensoryFeedback(.impact, trigger: holds)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+            .accessibilityValue(isLocked ? Text("Stays on", comment: "VoiceOver value of the Full-res button while full resolution stays on for the next photos too.") : Text(verbatim: ""))
+            .accessibilityAction(.default, toggle)
+            .accessibilityAction(named: isLocked
+                ? Text("Turn Off Full Resolution", comment: "VoiceOver action of the Full-res button, while full resolution stays on for the next photos too.")
+                : Text("Keep Full Resolution On", comment: "VoiceOver action of the Full-res button: shows the next photos in full resolution too."), toggleLock)
     }
 }
 
@@ -497,6 +536,8 @@ struct CardGlyph: View {
     let name: String
     /// Draws the "HD" badge solid with the letters cut out, for an on state.
     var isFilled = false
+    /// Puts a lock in the "HD" badge's corner, for when it stays on.
+    var isLocked = false
 
     var body: some View {
         if name == Self.hd {
@@ -504,14 +545,33 @@ struct CardGlyph: View {
                 .font(.system(.caption2, design: .rounded, weight: .heavy))
                 .padding(.horizontal, 3)
                 .padding(.vertical, 1)
-            if isFilled {
-                badge
-                    .blendMode(.destinationOut)
-                    .background { RoundedRectangle(cornerRadius: 5) }
-                    .compositingGroup()
-            } else {
-                badge.overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(lineWidth: 1.75) }
+            Group {
+                if isFilled {
+                    badge
+                        .blendMode(.destinationOut)
+                        .background { RoundedRectangle(cornerRadius: 5) }
+                        .compositingGroup()
+                } else {
+                    badge.overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(lineWidth: 1.75) }
+                }
             }
+            // The lock hangs out of the corner, with a clear edge cut around it whatever is behind the button.
+            .overlay(alignment: .bottomTrailing) {
+                Circle()
+                    .frame(width: 14, height: 14)
+                    .scaleEffect(isLocked ? 1 : 0)
+                    .offset(x: 7, y: 7)
+                    .blendMode(.destinationOut)
+            }
+            .compositingGroup()
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 9, weight: .bold))
+                    .frame(width: 14, height: 14)
+                    .scaleEffect(isLocked ? 1 : 0)
+                    .offset(x: 7, y: 7)
+            }
+            .animation(.snappy, value: isLocked)
         } else {
             Image(systemName: name)
         }
@@ -531,6 +591,7 @@ private struct CardIconLabel: View {
     var systemImage = ""
     var isActive = false
     var isBusy = false
+    var isLocked = false
 
     @Environment(\.cardButtonSize) private var size
     @Environment(\.cardButtonMerged) private var merged
@@ -546,7 +607,7 @@ private struct CardIconLabel: View {
             if isBusy {
                 ProgressView().tint(.white)
             } else {
-                Label { Text(title) } icon: { CardGlyph(name: systemImage) }
+                Label { Text(title) } icon: { CardGlyph(name: systemImage, isLocked: isLocked) }
                     .labelStyle(.iconOnly)
                     .font(.system(size: glyphSize * (isScaled ? 1 : scale), weight: .semibold))
                     // The arrowhead pokes above the arc, so centring the symbol leaves the arc low in the circle.

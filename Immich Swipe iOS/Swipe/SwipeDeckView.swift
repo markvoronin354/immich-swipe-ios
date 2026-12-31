@@ -335,6 +335,8 @@ struct SwipeDeckView: View {
             shareItem: model.shareable(asset),
             isFullResolution: model.usesFullResolution(asset, keepWhileSwiping: prefs.keepFullResolution),
             toggleFullResolution: { model.toggleFullResolution(keepWhileSwiping: prefs.keepFullResolution) },
+            isFullResolutionLocked: model.staysFullResolution(keepWhileSwiping: prefs.keepFullResolution),
+            toggleFullResolutionLock: { model.toggleFullResolutionLock(keepWhileSwiping: prefs.keepFullResolution) },
             sizeText: model.sortOrder == .sizeDescending || model.sortOrder == .sizeAscending
                 ? (asset.fileSize ?? 0).formatted(.byteCount(style: .file))
                 : nil,

@@ -189,11 +189,49 @@ struct DownloadAndFullResolutionTests {
         #expect(!model.usesFullResolution(second, keepWhileSwiping: false))
     }
 
+    @Test func aLockKeepsFullResolutionOnUntilATapTakesItOff() async throws {
+        let model = await loadedModel()
+        model.toggleFullResolutionLock(keepWhileSwiping: false)
+        #expect(model.staysFullResolution(keepWhileSwiping: false))
+
+        model.decide(.keep)
+        let next = try #require(model.deck.current)
+        #expect(model.usesFullResolution(next, keepWhileSwiping: false))
+        model.undo()
+        let first = try #require(model.deck.current)
+        #expect(model.usesFullResolution(first, keepWhileSwiping: false))
+
+        model.toggleFullResolution(keepWhileSwiping: false)
+        #expect(!model.usesFullResolution(first, keepWhileSwiping: false))
+        #expect(!model.usesFullResolution(next, keepWhileSwiping: false))
+        #expect(!model.staysFullResolution(keepWhileSwiping: false))
+    }
+
+    @Test func holdingLocksAPhotoAlreadyInFullResolutionAndTurnsOffOneThatStaysOn() async throws {
+        let model = await loadedModel()
+        let photo = try #require(model.deck.current)
+        model.toggleFullResolution(keepWhileSwiping: false)
+        #expect(!model.staysFullResolution(keepWhileSwiping: false), "on for this photo only")
+        model.toggleFullResolutionLock(keepWhileSwiping: false)
+        #expect(model.staysFullResolution(keepWhileSwiping: false))
+        model.toggleFullResolutionLock(keepWhileSwiping: false)
+        #expect(!model.usesFullResolution(photo, keepWhileSwiping: false))
+
+        // With the setting on it already stays on after a tap, so holding turns it off.
+        model.toggleFullResolution(keepWhileSwiping: true)
+        #expect(model.staysFullResolution(keepWhileSwiping: true))
+        model.toggleFullResolutionLock(keepWhileSwiping: true)
+        #expect(!model.usesFullResolution(photo, keepWhileSwiping: true))
+    }
+
     @Test func videosNeverUseFullResolution() async throws {
         let model = await loadedModel()
         model.toggleFullResolution(keepWhileSwiping: true)
         let clip = try #require(model.deck.assets.first { $0.id == "clip" })
         #expect(!model.usesFullResolution(clip, keepWhileSwiping: true))
+        model.toggleFullResolution(keepWhileSwiping: true)
+        model.toggleFullResolutionLock(keepWhileSwiping: false)
+        #expect(!model.usesFullResolution(clip, keepWhileSwiping: false))
     }
 
     @Test func theShareItemCarriesTheOriginalFileName() async throws {

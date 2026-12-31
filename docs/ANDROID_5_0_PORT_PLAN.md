@@ -323,6 +323,15 @@ Known gaps, both minor:
   (`RemoteImage.cornerRadius`, `PlayerSurface.cornerRadius`). Android does this only in its neumorphic and glass
   styles; iOS has no styles, so always. The full-screen viewers stay square.
 
+### 6.3 Lock full resolution with a long press (a67caeb, 3400902). Done
+- [x] Holding the HD button, on the card or in the viewer, keeps originals on until the album is closed, whatever
+  "Stay enabled while swiping" says; a tap, or holding again, turns it off (`DeckModel.toggleFullResolutionLock`).
+  A lock in the badge's corner shows it stays on, also when that comes from the setting, as on Android.
+- [x] Without a lock it still belongs to one photo, so a jump ends it. An original that fails to load leaves the
+  lock on, since the preview stays underneath.
+- [x] VoiceOver: "Stays on" as the button's value and an action to lock it or turn it off. The setting's footer
+  explains the hold. es/fr strings added. Tests in `ActionButtonTests`.
+
 ---
 
 ## Checked, nothing to port

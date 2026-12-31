@@ -157,6 +157,7 @@ struct FullscreenViewer: View {
             mute: { videoPlayer.toggleMute() },
             toggleLivePhoto: { livePhotoPlayer.toggle(asset, using: model.client) },
             fullResolution: { model.toggleFullResolution(keepWhileSwiping: prefs.keepFullResolution) },
+            fullResolutionLock: { model.toggleFullResolutionLock(keepWhileSwiping: prefs.keepFullResolution) },
             info: { infoAsset = asset }
         )
     }
@@ -313,6 +314,7 @@ struct ViewerActions {
     var mute: () -> Void = {}
     var toggleLivePhoto: () -> Void = {}
     var fullResolution: () -> Void = {}
+    var fullResolutionLock: () -> Void = {}
     var info: () -> Void = {}
 }
 
@@ -433,6 +435,7 @@ private struct ViewerPage: View {
                 canUndo: model.deck.canUndo,
                 isMuted: videoPlayer.isMuted,
                 isFullResolution: model.usesFullResolution(asset, keepWhileSwiping: prefs.keepFullResolution),
+                isFullResolutionLocked: model.staysFullResolution(keepWhileSwiping: prefs.keepFullResolution),
                 showsLabels: prefs.showToolbarLabels,
                 sizeText: sizeText,
                 videoPlayer: player == nil ? nil : videoPlayer,
@@ -535,6 +538,7 @@ private struct ViewerControls: View {
     let canUndo: Bool
     let isMuted: Bool
     let isFullResolution: Bool
+    let isFullResolutionLocked: Bool
     let showsLabels: Bool
     let sizeText: String?
     /// Set for the current page's video once it is playing.
@@ -629,10 +633,11 @@ private struct ViewerControls: View {
                         title: "Full-res",
                         systemImage: CardGlyph.hd,
                         isFilled: isFullResolution,
+                        isLocked: isFullResolutionLocked,
                         showsLabel: showsLabels,
-                        action: actions.fullResolution
+                        action: actions.fullResolution,
+                        holdAction: actions.fullResolutionLock
                     )
-                    .accessibilityAddTraits(isFullResolution ? .isSelected : [])
                 }
             }
             .frame(maxWidth: .infinity)
@@ -672,33 +677,47 @@ private struct ViewerAction: View {
     let title: LocalizedStringKey
     let systemImage: String
     var isFilled = false
+    var isLocked = false
     let showsLabel: Bool
     let action: () -> Void
+    /// Set only on the full-resolution button, which locks when held.
+    var holdAction: (() -> Void)?
 
     @State private var taps = 0
 
     var body: some View {
-        Button {
-            taps += 1
-            action()
-        } label: {
-            VStack(spacing: 4) {
-                CardGlyph(name: systemImage, isFilled: isFilled)
-                    .font(.title3)
-                    .contentTransition(.symbolEffect(.replace))
-                    .symbolEffect(.bounce, value: taps)
-                if showsLabel {
-                    Text(title)
-                        .font(.subheadline.weight(.medium))
-                        .lineLimit(1)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 6)
-            .contentShape(.rect)
+        if let holdAction {
+            // Not a Button, which would also fire when a hold is let go.
+            label
+                .modifier(FullResolutionPress(isOn: isFilled, isLocked: isLocked, toggle: tap, toggleLock: holdAction))
+                .accessibilityLabel(title)
+        } else {
+            Button(action: tap) { label }
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
+    }
+
+    private func tap() {
+        taps += 1
+        action()
+    }
+
+    private var label: some View {
+        VStack(spacing: 4) {
+            CardGlyph(name: systemImage, isFilled: isFilled, isLocked: isLocked)
+                .font(.title3)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: taps)
+            if showsLabel {
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 6)
+        .contentShape(.rect)
     }
 }
 

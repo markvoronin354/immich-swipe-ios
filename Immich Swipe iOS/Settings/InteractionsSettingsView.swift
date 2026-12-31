@@ -479,7 +479,7 @@ struct ActionButtonsSettingsView: View {
             ButtonSection(title: "Full Resolution", systemImage: CardGlyph.hd, show: $showFullResolution, position: $fullResolutionPosition) {
                 Toggle("Stay enabled while swiping", isOn: $keepFullResolution)
             } footer: {
-                Text("Loads the original instead of a preview. Only appears on photos, and uses more data.")
+                Text("Loads the original instead of a preview. Touch and hold the button on a card to keep it on until you leave the album. Only appears on photos, and uses more data.", comment: "Settings, Action Buttons: footer of the Full Resolution button's section.")
             }
             ButtonSection(title: "People", systemImage: CardButton.people.symbol, show: $showPeople, position: $peoplePosition) {
                 EmptyView()

@@ -372,59 +372,6 @@
         }
       }
     },
-    "%lld sorted" : {
-      "comment" : "Home: under a completed album, how many of its photos were sorted. Shown after a tick when there's no room for “Completed · … sorted”.",
-      "localizations" : {
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ordenados"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ordenado"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ordenados"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld triés"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld trié"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld triés"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld left" : {
       "localizations" : {
         "en" : {
@@ -626,6 +573,59 @@
                 "stringUnit" : {
                   "state" : "machine_translated",
                   "value" : "%lld sélectionnés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sorted" : {
+      "comment" : "Home: under a completed album, how many of its photos were sorted. Shown after a tick when there's no room for “Completed · … sorted”.",
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ordenados"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ordenado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ordenados"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld triés"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld trié"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld triés"
                 }
               }
             }
@@ -5097,6 +5097,23 @@
         }
       }
     },
+    "Keep Full Resolution On" : {
+      "comment" : "VoiceOver action of the Full-res button: shows the next photos in full resolution too.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mantener la resolución completa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Garder la pleine résolution"
+          }
+        }
+      }
+    },
     "Keep largest" : {
       "localizations" : {
         "es" : {
@@ -5339,18 +5356,19 @@
         }
       }
     },
-    "Loads the original instead of a preview. Only appears on photos, and uses more data." : {
+    "Loads the original instead of a preview. Touch and hold the button on a card to keep it on until you leave the album. Only appears on photos, and uses more data." : {
+      "comment" : "Settings, Action Buttons: footer of the Full Resolution button's section.",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Carga el original en lugar de una vista previa. Solo aparece en las fotos y consume más datos."
+            "value" : "Carga el original en lugar de una vista previa. Mantén pulsado el botón de una tarjeta para que siga activada hasta que salgas del álbum. Solo aparece en las fotos y consume más datos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Charge l’original au lieu d’un aperçu. N’apparaît que sur les photos et consomme plus de données."
+            "value" : "Charge l’original au lieu d’un aperçu. Maintenez le doigt sur le bouton d’une carte pour que la pleine résolution reste activée jusqu’à ce que vous quittiez l’album. N’apparaît que sur les photos et consomme plus de données."
           }
         }
       }
@@ -8208,6 +8226,23 @@
         }
       }
     },
+    "Stays on" : {
+      "comment" : "VoiceOver value of the Full-res button while full resolution stays on for the next photos too.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Se mantiene activada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Reste activée"
+          }
+        }
+      }
+    },
     "Steadier rotations" : {
       "comment" : "What's new in 1.1: title of a note.",
       "localizations" : {
@@ -9367,6 +9402,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Réessayer"
+          }
+        }
+      }
+    },
+    "Turn Off Full Resolution" : {
+      "comment" : "VoiceOver action of the Full-res button, while full resolution stays on for the next photos too.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Desactivar la resolución completa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Désactiver la pleine résolution"
           }
         }
       }

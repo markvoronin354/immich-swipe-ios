@@ -1071,21 +1071,41 @@ final class DeckModel {
 
     private(set) var fullResolutionOn = false
     private(set) var fullResolutionAssetID: String?
+    /// Set by holding the button: full resolution stays on until this deck closes, whatever the setting says
+    /// (Android's `isFullResolutionLocked`).
+    private(set) var fullResolutionLocked = false
 
-    /// Whether the card shows the original. It stays on while swiping only if the user asked for that.
+    /// Whether the card shows the original. It stays on while swiping only if the user asked for that, in the
+    /// settings or by locking it.
     /// Videos never use it, since they play instead.
     func usesFullResolution(_ asset: Asset, keepWhileSwiping: Bool) -> Bool {
-        asset.type != .video && fullResolutionOn && (keepWhileSwiping || fullResolutionAssetID == asset.id)
+        asset.type != .video
+            && (staysFullResolution(keepWhileSwiping: keepWhileSwiping) || (fullResolutionOn && fullResolutionAssetID == asset.id))
+    }
+
+    /// Whether the next photos show their originals too, which the button marks with a lock.
+    func staysFullResolution(keepWhileSwiping: Bool) -> Bool {
+        fullResolutionLocked || (fullResolutionOn && keepWhileSwiping)
     }
 
     func toggleFullResolution(keepWhileSwiping: Bool) {
         guard let asset = deck.current else { return }
         if usesFullResolution(asset, keepWhileSwiping: keepWhileSwiping) {
             fullResolutionOn = false
+            fullResolutionLocked = false
         } else {
             fullResolutionOn = true
             fullResolutionAssetID = asset.id
         }
+    }
+
+    /// Keeps full resolution on across swipes, or turns it off when it already stays on.
+    func toggleFullResolutionLock(keepWhileSwiping: Bool) {
+        guard let asset = deck.current else { return }
+        let locks = !staysFullResolution(keepWhileSwiping: keepWhileSwiping)
+        fullResolutionOn = locks
+        fullResolutionLocked = locks
+        if locks { fullResolutionAssetID = asset.id }
     }
 
     // MARK: Download and share
