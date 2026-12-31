@@ -15,6 +15,8 @@ struct RemoteImage: View {
     var animates = false
     /// Changing it reloads the image even though the request is the same, after the photo changed on the server.
     var revision = 0
+    /// Rounds the corners of the picture itself, wherever fitting it puts them in the frame.
+    var cornerRadius: CGFloat = 0
     /// Told the image's pixel size once it has loaded, for views that lay out around the picture.
     var onLoad: ((CGSize) -> Void)?
 
@@ -35,6 +37,7 @@ struct RemoteImage: View {
                 Image(decorative: shown, scale: displayScale)
                     .resizable()
                     .scaledToFit()
+                    .clipShape(.rect(cornerRadius: cornerRadius))
             } else if failed {
                 if !isOverlay { ContentUnavailableView("Couldn't load this photo", systemImage: "exclamationmark.triangle") }
             } else if !isOverlay {

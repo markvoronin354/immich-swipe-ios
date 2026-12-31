@@ -31,6 +31,9 @@ struct SwipeCard: View {
     /// Plays the photo if it's a GIF. Only the top card does, so two aren't decoded at once.
     var animates = false
 
+    /// The card's corners, and those of the photo or video on it, which may not reach the card's own.
+    fileprivate static let cornerRadius: CGFloat = 28
+
     /// How far the size pill reaches down from the card's top edge, so the swipe badges can stay clear of it.
     @State private var sizePillBottom: CGFloat = 0
 
@@ -64,7 +67,7 @@ struct SwipeCard: View {
         // The bars around a fitted asset. Android fills them with the card's container colour, a light grey in
         // light mode (surfaceContainerHighest); dark mode stays black.
         .background(Self.barColor)
-        .clipShape(.rect(cornerRadius: 28))
+        .clipShape(.rect(cornerRadius: Self.cornerRadius))
         .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
     }
 
@@ -129,12 +132,12 @@ private struct CardMedia: View {
         GeometryReader { geometry in
             let sideways = rotation % 180 != 0
             ZStack {
-                RemoteImage(request: preview, animates: animates, revision: revision)
+                RemoteImage(request: preview, animates: animates, revision: revision, cornerRadius: SwipeCard.cornerRadius)
                 if let original {
-                    RemoteImage(request: original, maxPixelSize: 4096, isOverlay: true, isLoading: isLoadingOriginal)
+                    RemoteImage(request: original, maxPixelSize: 4096, isOverlay: true, isLoading: isLoadingOriginal, cornerRadius: SwipeCard.cornerRadius)
                 }
                 if let player {
-                    PlayerSurface(player: player)
+                    PlayerSurface(player: player, cornerRadius: SwipeCard.cornerRadius)
                 }
             }
             .frame(

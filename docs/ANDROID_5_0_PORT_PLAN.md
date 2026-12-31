@@ -311,6 +311,20 @@ Known gaps, both minor:
 
 ---
 
+## Phase 6: after 5.0.0
+
+### 6.1 Undo while a card flies off (23eab34). Done
+- [x] The Undo button, its shortcut and the viewer's Undo do nothing during the flight (`CardMotion.undoFromButton`).
+  The swipe already stayed with its own photo on iOS, but then moved the deck past the one Undo had brought back.
+  Android drops the swipe instead. Tests in `DeckModelTests`.
+
+### 6.2 Rounded corners on the photo itself (3cb16bd). Done
+- [x] Photos, GIFs, originals, videos and live photos on a card have the card's 28 pt corners whatever their shape
+  (`RemoteImage.cornerRadius`, `PlayerSurface.cornerRadius`). Android does this only in its neumorphic and glass
+  styles; iOS has no styles, so always. The full-screen viewers stay square.
+
+---
+
 ## Checked, nothing to port
 - a56a8fc (ordered write queue): iOS writes on the main actor in order.
 - 0c98ef9 (old account's key): `SessionStore.activate()` swaps the account and client together.
