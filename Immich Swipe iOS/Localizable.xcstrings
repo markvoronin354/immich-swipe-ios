@@ -4339,6 +4339,23 @@
         }
       }
     },
+    "Flick and it flies" : {
+      "comment" : "What's new in 1.3: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lanza y sale volando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lancez, ça s’envole"
+          }
+        }
+      }
+    },
     "Format" : {
       "localizations" : {
         "es" : {
@@ -4399,6 +4416,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Pleine résolution"
+          }
+        }
+      }
+    },
+    "Full resolution that stays on" : {
+      "comment" : "What's new in 1.3: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Resolución completa que se mantiene"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Une pleine résolution qui reste activée"
           }
         }
       }
@@ -5937,6 +5971,23 @@
         }
       }
     },
+    "No more skipped photos" : {
+      "comment" : "What's new in 1.3: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ninguna foto se salta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Plus de photos sautées"
+          }
+        }
+      }
+    },
     "No photos here" : {
       "localizations" : {
         "es" : {
@@ -6516,6 +6567,23 @@
         }
       }
     },
+    "Photos and videos have rounded corners on their card, and cards fade in when you open an album or change the order." : {
+      "comment" : "What's new in 1.3: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Las fotos y los vídeos tienen las esquinas redondeadas en su tarjeta, y las tarjetas aparecen con un fundido al abrir un álbum o cambiar el orden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Les photos et les vidéos ont des coins arrondis sur leur carte, et les cartes apparaissent en fondu quand vous ouvrez un album ou changez l’ordre."
+          }
+        }
+      }
+    },
     "Photos first" : {
       "localizations" : {
         "es" : {
@@ -6544,6 +6612,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Photos d’abord"
+          }
+        }
+      }
+    },
+    "Photos leave at the speed of your finger: flick them away, or let go gently and they glide off." : {
+      "comment" : "What's new in 1.3: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Las fotos salen a la velocidad del dedo: lánzalas con fuerza o suéltalas con suavidad y se deslizarán."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Les photos partent à la vitesse de votre doigt : lancez-les d’un geste vif, ou lâchez-les en douceur et elles glissent."
           }
         }
       }
@@ -7982,6 +8067,23 @@
         }
       }
     },
+    "Softer cards" : {
+      "comment" : "What's new in 1.3: title of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tarjetas más suaves"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Des cartes plus douces"
+          }
+        }
+      }
+    },
     "Some changes didn't go through" : {
       "localizations" : {
         "es" : {
@@ -8836,6 +8938,23 @@
         }
       }
     },
+    "Tapping Undo or a photo in the timeline while a card was flying off could skip the photo you wanted. Not anymore." : {
+      "comment" : "What's new in 1.3: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Al tocar Deshacer o una foto de la línea de tiempo mientras una tarjeta salía volando, se podía saltar la foto que querías. Ya no ocurre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Toucher Annuler ou une photo de la frise pendant qu’une carte s’envolait pouvait faire sauter la photo voulue. Ce n’est plus le cas."
+          }
+        }
+      }
+    },
     "That address answered, but it doesn't look like an Immich server." : {
       "localizations" : {
         "es" : {
@@ -9370,6 +9489,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Maintenez le doigt sur le bouton d’une carte pour utiliser l’autre mode. Si l’application Immich n’est pas installée, la page web s’ouvre à la place."
+          }
+        }
+      }
+    },
+    "Touch and hold the HD button to see every photo in full resolution until you leave the album. Tap it to turn it off." : {
+      "comment" : "What's new in 1.3: text of a note.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mantén pulsado el botón HD para ver todas las fotos en resolución completa hasta que salgas del álbum. Tócalo para desactivarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Maintenez le doigt sur le bouton HD pour voir toutes les photos en pleine résolution jusqu’à ce que vous quittiez l’album. Touchez-le pour la désactiver."
           }
         }
       }

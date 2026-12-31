@@ -7,6 +7,29 @@ import Foundation
 extension ReleaseNotes {
     static let all: [ReleaseNotes] = [
         ReleaseNotes(
+            "1.3",
+            NewsItem(
+                systemImage: "hand.draw",
+                title: LocalizedStringResource("Flick and it flies", comment: "What's new in 1.3: title of a note."),
+                text: LocalizedStringResource("Photos leave at the speed of your finger: flick them away, or let go gently and they glide off.", comment: "What's new in 1.3: text of a note.")
+            ),
+            NewsItem(
+                systemImage: "lock",
+                title: LocalizedStringResource("Full resolution that stays on", comment: "What's new in 1.3: title of a note."),
+                text: LocalizedStringResource("Touch and hold the HD button to see every photo in full resolution until you leave the album. Tap it to turn it off.", comment: "What's new in 1.3: text of a note.")
+            ),
+            NewsItem(
+                systemImage: "photo",
+                title: LocalizedStringResource("Softer cards", comment: "What's new in 1.3: title of a note."),
+                text: LocalizedStringResource("Photos and videos have rounded corners on their card, and cards fade in when you open an album or change the order.", comment: "What's new in 1.3: text of a note.")
+            ),
+            NewsItem(
+                systemImage: "arrow.uturn.backward",
+                title: LocalizedStringResource("No more skipped photos", comment: "What's new in 1.3: title of a note."),
+                text: LocalizedStringResource("Tapping Undo or a photo in the timeline while a card was flying off could skip the photo you wanted. Not anymore.", comment: "What's new in 1.3: text of a note.")
+            )
+        ),
+        ReleaseNotes(
             "1.2",
             NewsItem(
                 systemImage: "arrow.triangle.2.circlepath",
