@@ -462,7 +462,9 @@ final class DeckModel {
     /// With `change`, when the last sort is of the pile just before it and nothing in it moves, the change
     /// is merged into that sort instead. The order is the same; the time is a fraction, which matters when
     /// a large library's pages are each sorted in as they land.
-    private func resort(_ change: PileChange? = nil) async {
+    ///
+    /// With `fades`, a card this takes off the top fades out.
+    private func resort(_ change: PileChange? = nil, fades: Bool = false) async {
         var change = change
         while true {
             let version = pileVersion
@@ -482,7 +484,9 @@ final class DeckModel {
                 continue
             }
             lastSort = phase == .loading && source.supportsSorting ? (version, order, ordered) : nil
+            let before = deck.current
             deck.replaceAssets(ordered, keepPosition: !pendingJump)
+            if fades, let before, let current = deck.current, before.id != current.id { outgoingCard = before }
             return
         }
     }
@@ -577,8 +581,14 @@ final class DeckModel {
         defaults.set(order.rawValue, forKey: Self.sortOrderKey)
         // The deck jumps to the first undecided card now, and again when the next page lands.
         pendingJump = true
-        await resort()
+        await resort(fades: true)
     }
+
+    /// The card that was on top before the order changed, while it fades out over the new one (Android's
+    /// `ResortFade`). Swipes, undo, jumps and pages landing don't set it.
+    private(set) var outgoingCard: Asset?
+
+    func outgoingCardFaded() { outgoingCard = nil }
 
     // MARK: Deciding
 

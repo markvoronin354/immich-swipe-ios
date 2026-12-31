@@ -179,6 +179,8 @@ struct AddToAlbumSheet: View {
                     }
                 }
             }
+            // The albums fade in as they take the spinner's place, as on Android.
+            .animation(.smooth(duration: 0.3), value: picker.albums == nil)
             .searchable(text: $query, prompt: "Search albums")
             .navigationTitle("Add to Album")
             #if os(iOS)

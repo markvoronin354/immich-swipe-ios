@@ -339,6 +339,15 @@ Known gaps, both minor:
 - [x] A card or page now flies at least its own width, so it is gone before it is taken away on an iPad too.
 - [x] The card's pull-down undo keeps its short slide and fade, which iOS chose over Android's.
 
+### 6.5 Fades (f6473a3, 1ef028f). Done
+- [x] The cards fade in when they take the spinner's place (`SwipeDeckView.fadeCardsIn`). When the order changes, the
+  old top card stays over the new one and fades out (`DeckModel.outgoingCard`, `OutgoingCard`); a swipe, or an undo
+  that brings it back, cuts that short. Both wait up to 0.4 s for the new photo.
+- [x] The albums in the add-to-album sheet fade in once loaded. Tests in `DeckModelTests`.
+
+Not ported: 0f4859a (cross-fade between loading, login and home), 8e713dc and 925ca5a (screens rising into place),
+a3f60b1 and 09fd0a4 (Android's account popup). ff83b33 (failed favorites) was already right on iOS.
+
 ---
 
 ## Checked, nothing to port

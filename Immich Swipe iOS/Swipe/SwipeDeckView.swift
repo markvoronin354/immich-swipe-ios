@@ -38,6 +38,8 @@ struct SwipeDeckView: View {
     /// Swipes the card by itself during the tutorial's first step.
     @State private var demo = GestureDemo()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 0 until the first cards fade in.
+    @State private var cardsOpacity = 0.0
 
     init(model: DeckModel) {
         _model = State(initialValue: model)
@@ -82,6 +84,7 @@ struct SwipeDeckView: View {
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .task(id: isLoadingCards) { await fadeCardsIn() }
                 .overlay { GhostFinger(demo: demo, motion: motion) }
                 .tutorialTarget("deck")
                 .padding(.horizontal)
@@ -277,6 +280,23 @@ struct SwipeDeckView: View {
         livePhotoPlayer.stop()
     }
 
+    /// The spinner is up in the cards' place.
+    private var isLoadingCards: Bool { model.phase == .loading && model.deck.assets.isEmpty }
+
+    /// The cards fade in as they take the spinner's place, together with the first photo if it's quick, as on Android.
+    private func fadeCardsIn() async {
+        if isLoadingCards {
+            cardsOpacity = 0
+            return
+        }
+        guard cardsOpacity < 1 else { return }
+        if let first = model.deck.current {
+            await ThumbnailLoader.shared.waitUntilLoaded(model.previewRequest(for: first))
+        }
+        guard !Task.isCancelled else { return }
+        withAnimation(.smooth(duration: 0.4)) { cardsOpacity = 1 }
+    }
+
     @ViewBuilder
     private var content: some View {
         switch model.phase {
@@ -316,6 +336,7 @@ struct SwipeDeckView: View {
                         onDrop: dropOnTarget,
                         onRate: { rate(current, stars: $0) }
                     )
+                    .opacity(cardsOpacity)
                 }
             }
         }
@@ -687,6 +708,19 @@ private struct CardStack: View {
                     let names = await model.albumNames(containing: current)
                     if !Task.isCancelled { albums = (current.id, names) }
                 }
+
+                if let outgoing = model.outgoingCard {
+                    OutgoingCard(
+                        newPhoto: model.previewRequest(for: current),
+                        // Not over a card that is already leaving, nor over itself, brought back by an undo or a jump.
+                        isCutShort: motion.isFlying || outgoing.id == current.id,
+                        onFaded: model.outgoingCardFaded
+                    ) {
+                        SwipeCard(asset: outgoing, imageRequest: model.previewRequest(for: outgoing), rotation: model.rotation(of: outgoing), imageRevision: model.imageRevision, actions: backCardActions(for: outgoing), controlsVisibility: controls.visibility(autoHide: autoHidesButtons))
+                    }
+                    .id("outgoing-\(outgoing.id)")
+                    .transition(.identity)
+                }
             }
         }
         .onGeometryChange(for: CGPoint.self) { CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) } action: { stackCenter = $0 }
@@ -988,6 +1022,35 @@ private struct CardStack: View {
     private func resetZoom() {
         zoom = 1
         zoomOffset = .zero
+    }
+}
+
+/// The old top card, over the new one after the order changed: it stays until the new photo is there, then fades out.
+/// Only a picture, which also keeps touches from the card that can't be seen yet.
+private struct OutgoingCard<Card: View>: View {
+    let newPhoto: URLRequest
+    /// True once something else happens to the deck, so the picture goes at once.
+    let isCutShort: Bool
+    let onFaded: () -> Void
+    @ViewBuilder let card: Card
+
+    @State private var opacity = 1.0
+
+    var body: some View {
+        card
+            .allowsHitTesting(false)
+            .overlay { Color.clear.contentShape(.rect) }
+            .opacity(isCutShort ? 0 : opacity)
+            .accessibilityHidden(true)
+            .task {
+                await ThumbnailLoader.shared.waitUntilLoaded(newPhoto)
+                guard !Task.isCancelled else { return }
+                withAnimation(.smooth(duration: 0.4)) { opacity = 0 } completion: { onFaded() }
+            }
+            .onChange(of: isCutShort, initial: true) { _, isCutShort in
+                if isCutShort { onFaded() }
+            }
+            .onDisappear(perform: onFaded)
     }
 }
 

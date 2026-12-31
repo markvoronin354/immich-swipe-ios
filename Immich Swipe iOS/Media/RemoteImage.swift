@@ -92,6 +92,15 @@ private nonisolated final class AnimationStop: @unchecked Sendable {
 }
 
 extension ThumbnailLoader {
+    /// Waits until a view has loaded this image, but no longer than `limit`, so a fade can bring in a card together
+    /// with its photo. It only looks at the cache; the card itself does the loading.
+    func waitUntilLoaded(_ request: URLRequest, maxPixelSize: Int = 1440, limit: Duration = .milliseconds(400)) async {
+        let deadline = ContinuousClock.now + limit
+        while cachedImage(for: request, maxPixelSize: maxPixelSize) == nil, ContinuousClock.now < deadline {
+            do { try await Task.sleep(for: .milliseconds(20)) } catch { return }
+        }
+    }
+
     /// Starts downloading images the user is about to see, so the next card appears instantly.
     func prefetch(_ requests: [URLRequest], maxPixelSize: Int) {
         for request in requests {

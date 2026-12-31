@@ -407,6 +407,34 @@ struct DeckModelTests {
         #expect(makeModel(.all).sortOrder == .chronologicalAscending)
     }
 
+    @Test func onlyANewOrderFadesTheOldTopCardOut() async {
+        serveThreePages()
+        let model = makeModel(.all)
+        await model.load()
+        #expect(model.outgoingCard == nil, "pages landing don't fade")
+        model.decide(.keep) // e
+        model.undo()
+        model.move(toAssetID: "c")
+        #expect(model.outgoingCard == nil, "nor do swipes, undo or jumps")
+
+        await model.setSortOrder(.chronologicalAscending)
+        #expect(model.deck.current?.id == "a")
+        #expect(model.outgoingCard?.id == "c")
+        model.outgoingCardFaded()
+        #expect(model.outgoingCard == nil)
+    }
+
+    @Test func aNewOrderWithTheSameTopCardFadesNothing() async {
+        serveThreePages()
+        let model = makeModel(.all)
+        await model.load()
+        for _ in 0..<4 { model.decide(.keep) }
+        #expect(model.deck.current?.id == "a")
+        await model.setSortOrder(.chronologicalAscending)
+        #expect(model.deck.current?.id == "a")
+        #expect(model.outgoingCard == nil)
+    }
+
     /// As on Android, picking the order already in use goes back to the first undecided photo.
     @Test func repickingTheSortOrderGoesBackToTheFirstUndecidedPhoto() async {
         serveThreePages()
