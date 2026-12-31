@@ -47,10 +47,12 @@ struct FullscreenViewer: View {
     private static let closeMaxSideways: CGFloat = 40
     /// 1000 px: the background is gone once the page has been pulled this far towards closing.
     private static let fadeDistance: CGFloat = 400
-    /// 2000 px: where a page swiped sideways flies to.
-    private static let flyDistance: CGFloat = 800
-    /// Android flies a page swiped down off the window; this clears the tallest iPad.
-    private static let verticalFlyDistance: CGFloat = 1400
+    /// The viewer's size, which says how far a page has to fly to be gone.
+    @State private var size: CGSize = .zero
+    /// 2000 px, or further where the screen is wider: where a page swiped sideways flies to.
+    private var flyDistance: CGFloat { max(800, size.width + 100) }
+    /// Android flies a page swiped down off the window.
+    private var verticalFlyDistance: CGFloat { max(800, size.height + 100) }
     /// 500 px: the next page is full size once the current one is this far aside.
     private static let nextGrowDistance: CGFloat = 200
 
@@ -59,6 +61,7 @@ struct FullscreenViewer: View {
             Color.black
                 .opacity(fade)
                 .ignoresSafeArea()
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
 
             if let next = model.deck.upcoming(1).first {
                 ViewerPage(asset: next, model: model, videoPlayer: videoPlayer, livePhotoPlayer: livePhotoPlayer, scale: 0.85 + 0.15 * nextProgress, controlsVisible: controlsVisible && !isHolding)
@@ -193,18 +196,18 @@ struct FullscreenViewer: View {
             let resists = prefs.fullscreenSwipeDownUsesAction && prefs.swipeDownAction == .undo && !model.deck.canUndo
             let height = resists && translation.height > 0 ? translation.height * 0.2 : translation.height
             dragOffset = CGSize(width: translation.width, height: height)
-        case .ended:
+        case .ended(_, let velocity):
             let (x, y) = (dragOffset.width, dragOffset.height)
             if isHolding {
                 snapBack()
             } else if y > Self.closeDistance, abs(x) < Self.closeMaxSideways {
-                if prefs.fullscreenSwipeDownUsesAction { swipeDown() } else { close() }
+                if prefs.fullscreenSwipeDownUsesAction { swipeDown(velocity: velocity) } else { close() }
             } else if y < -Self.closeDistance, abs(x) < Self.closeMaxSideways {
                 close()
             } else if x > Self.swipeDistance {
-                swipe(prefs.swipes.right, toward: .trailing)
+                swipe(prefs.swipes.right, toward: .trailing, velocity: velocity)
             } else if x < -Self.swipeDistance {
-                swipe(prefs.swipes.left, toward: .leading)
+                swipe(prefs.swipes.left, toward: .leading, velocity: velocity)
             } else {
                 snapBack()
             }
@@ -217,9 +220,10 @@ struct FullscreenViewer: View {
         withAnimation(.spring(duration: 0.35, bounce: 0.25)) { dragOffset = .zero }
     }
 
-    /// Throws the page off towards the edge in 180 ms, as on Android, then carries out the action. The next
-    /// page is already in place underneath.
-    private func swipe(_ action: SwipeAction, toward edge: Edge) {
+    /// Throws the page off towards the edge at the speed it was let go of, then carries out the action. The next
+    /// page is already in place underneath. The other axis goes back to the middle, as a pull towards closing also
+    /// dims the next photo.
+    private func swipe(_ action: SwipeAction, toward edge: Edge, velocity: CGSize? = nil) {
         guard !isFlying, !isHolding, let assetID = model.deck.current?.id else { return }
         if dragOffset == .zero {
             // Sent by a button or a tap, so it leans as one held at the top would.
@@ -228,12 +232,16 @@ struct FullscreenViewer: View {
         }
         isFlying = true
         let target: CGSize = switch edge {
-        case .trailing: CGSize(width: Self.flyDistance, height: 0)
-        case .leading: CGSize(width: -Self.flyDistance, height: 0)
-        case .bottom: CGSize(width: 0, height: Self.verticalFlyDistance)
-        case .top: CGSize(width: 0, height: -Self.verticalFlyDistance)
+        case .trailing: CGSize(width: flyDistance, height: 0)
+        case .leading: CGSize(width: -flyDistance, height: 0)
+        case .bottom: CGSize(width: 0, height: verticalFlyDistance)
+        case .top: CGSize(width: 0, height: -verticalFlyDistance)
         }
-        withAnimation(.easeInOut(duration: 0.18)) {
+        let flight = switch edge {
+        case .trailing, .leading: CardFlight(from: dragOffset.width, to: target.width, velocity: velocity?.width)
+        case .bottom, .top: CardFlight(from: dragOffset.height, to: target.height, velocity: velocity?.height)
+        }
+        withAnimation(flight.animation) {
             dragOffset = target
         } completion: {
             var transaction = Transaction()
@@ -249,7 +257,7 @@ struct FullscreenViewer: View {
     /// A swipe down that runs the card's swipe down action. Undo keeps the viewer open, as on Android: this
     /// photo drops away and the one brought back rises in from below. So does Album: the picker opens over the
     /// photo, which springs back, as there is no strip to drop it on here. Rating opens its sheet the same way.
-    private func swipeDown() {
+    private func swipeDown(velocity: CGSize) {
         let action = prefs.swipeDownAction
         if action.isDropTarget {
             if action == .rating { ratingAsset = model.deck.current } else { albumAsset = model.deck.current }
@@ -257,7 +265,7 @@ struct FullscreenViewer: View {
             return
         }
         guard action == .undo else {
-            swipe(action, toward: .bottom)
+            swipe(action, toward: .bottom, velocity: velocity)
             return
         }
         guard !isFlying, !isHolding, model.deck.canUndo else {
@@ -265,8 +273,8 @@ struct FullscreenViewer: View {
             return
         }
         isFlying = true
-        withAnimation(.easeInOut(duration: 0.18)) {
-            dragOffset = CGSize(width: 0, height: Self.verticalFlyDistance)
+        withAnimation(CardFlight(from: dragOffset.height, to: verticalFlyDistance, velocity: velocity.height).animation) {
+            dragOffset = CGSize(width: 0, height: verticalFlyDistance)
         } completion: {
             var transaction = Transaction()
             transaction.disablesAnimations = true

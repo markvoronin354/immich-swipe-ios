@@ -570,7 +570,7 @@ private struct CardStack: View {
                 }
                 .onGeometryChange(for: CGSize.self) { $0.size } action: {
                     cardSize = $0
-                    motion.cardHeight = $0.height
+                    motion.cardSize = $0
                 }
                 // A drag that finished normally has already cleared `isDragging` in `onEnded`.
                 .onChange(of: isDragActive) { _, active in
@@ -1023,8 +1023,8 @@ final class CardMotion {
     /// one behind stays as it was until the restored card has settled over it.
     private(set) var heldBackCard: Asset?
 
-    /// The card's height, so a swipe up or down can carry it clear of the screen.
-    var cardHeight: CGFloat = 0
+    /// The card's size, so a swipe can carry it clear of the screen.
+    var cardSize: CGSize = .zero
 
     /// How the card leans, from where the last drag took hold of it (`CardTilt`). Kept after letting go, so it
     /// springs back or flies off leaning the same way.
@@ -1062,15 +1062,15 @@ final class CardMotion {
             // so there is nothing to drop on, and the card goes back, as on Android.
             withAnimation(.bouncy) { offset = .zero }
         } else if isPullDown, swipes.down != .undo {
-            fly(swipes.down, toward: .bottom, in: model)
+            fly(swipes.down, toward: .bottom, in: model, velocity: velocity)
         } else if isPullDown, model.deck.canUndo {
             fly(.undo, toward: .bottom, in: model)
         } else if isPullUp {
-            fly(swipes.up, toward: .top, in: model)
+            fly(swipes.up, toward: .top, in: model, velocity: velocity)
         } else if x > Self.distanceThreshold || (vx > Self.velocityThreshold && x > -20) {
-            fly(swipes.right, toward: .trailing, in: model)
+            fly(swipes.right, toward: .trailing, in: model, velocity: velocity)
         } else if x < -Self.distanceThreshold || (vx < -Self.velocityThreshold && x < 20) {
-            fly(swipes.left, toward: .leading, in: model)
+            fly(swipes.left, toward: .leading, in: model, velocity: velocity)
         } else {
             withAnimation(.bouncy) { offset = .zero }
         }
@@ -1117,7 +1117,8 @@ final class CardMotion {
     /// place. Undo pulls the previous card back instead, and Details, Album and Rating only settle the card.
     /// Plays the action's haptic when `signals`, unless the card was dragged past the threshold, where the stamp
     /// already played it. So a button, a key, a tap or a quick flick each get one.
-    func fly(_ action: SwipeAction, toward edge: Edge, in model: DeckModel, signals: Bool = true) {
+    /// The card flies on at the `velocity` it was let go of with, if it was dragged.
+    func fly(_ action: SwipeAction, toward edge: Edge, in model: DeckModel, signals: Bool = true, velocity: CGSize? = nil) {
         guard !isFlying, let assetID = model.deck.current?.id else { return }
         let travel = switch edge {
         case .bottom: offset.height
@@ -1140,15 +1141,21 @@ final class CardMotion {
         }
         isFlying = true
         // Clear of the screen above or below even on an iPad, where the card is far taller than 900 points.
-        let vertical = max(900, cardHeight + 300)
-        let target: CGSize = switch edge {
-        case .trailing: CGSize(width: 700, height: offset.height)
-        case .leading: CGSize(width: -700, height: offset.height)
-        case .top: CGSize(width: offset.width, height: -vertical)
-        case .bottom: CGSize(width: offset.width, height: vertical)
+        let vertical = max(900, cardSize.height + 300)
+        let horizontal = max(700, cardSize.width + 150)
+        let flight: CardFlight
+        var target = offset
+        switch edge {
+        case .trailing, .leading:
+            target.width = edge == .trailing ? max(horizontal, offset.width) : min(-horizontal, offset.width)
+            flight = CardFlight(from: offset.width, to: target.width, velocity: velocity?.width)
+            target.height += flight.drift(velocity: velocity?.height ?? 0)
+        case .top, .bottom:
+            target.height = edge == .bottom ? max(vertical, offset.height) : min(-vertical, offset.height)
+            flight = CardFlight(from: offset.height, to: target.height, velocity: velocity?.height)
+            target.width += flight.drift(velocity: velocity?.width ?? 0)
         }
-        // Starts fast and slows, so a flick carries straight on instead of stalling as it leaves the finger.
-        withAnimation(.easeOut(duration: 0.2)) {
+        withAnimation(flight.animation) {
             offset = target
         } completion: {
             var transaction = Transaction()

@@ -332,6 +332,13 @@ Known gaps, both minor:
 - [x] VoiceOver: "Stays on" as the button's value and an action to lock it or turn it off. The setting's footer
   explains the hold. es/fr strings added. Tests in `ActionButtonTests`.
 
+### 6.4 Cards fly off at the speed of the finger (544c607). Done
+- [x] `Swipe/CardFlight.swift`: the card leaves at the speed it was let go of (up to 3200 pt/s) and speeds up steadily,
+  so a flick is quicker than a slow release. It drifts on along the other axis; in the viewer that axis goes back to
+  the middle, as on Android. Buttons, keys and taps leave at full speed. Tests in `CardFlightTests`.
+- [x] A card or page now flies at least its own width, so it is gone before it is taken away on an iPad too.
+- [x] The card's pull-down undo keeps its short slide and fade, which iOS chose over Android's.
+
 ---
 
 ## Checked, nothing to port

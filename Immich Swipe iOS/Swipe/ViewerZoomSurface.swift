@@ -17,7 +17,8 @@ final class ZoomMemory {
 /// carries where the drag took hold, as a share of the surface's height from the top.
 enum ViewerDrag {
     case changed(CGSize, grabY: CGFloat)
-    case ended(CGSize)
+    /// Where it was let go, and how fast, in points per second.
+    case ended(CGSize, velocity: CGSize)
     case cancelled
 }
 
@@ -225,7 +226,9 @@ extension ZoomSurface: UIViewRepresentable {
                     grabY = (downY - view.contentOffset.y) / view.bounds.height
                 }
                 parent.onDrag(.changed(size, grabY: grabY))
-            case .ended: parent.onDrag(.ended(size))
+            case .ended:
+                let velocity = recognizer.velocity(in: nil)
+                parent.onDrag(.ended(size, velocity: CGSize(width: velocity.x, height: velocity.y)))
             case .cancelled, .failed: parent.onDrag(.cancelled)
             default: break
             }
@@ -388,7 +391,7 @@ extension ZoomSurface: View {
                 .gesture(
                     DragGesture(minimumDistance: 8)
                         .onChanged { onDrag(.changed($0.translation, grabY: $0.startLocation.y / max(geometry.size.height, 1))) }
-                        .onEnded { onDrag(.ended($0.translation)) }
+                        .onEnded { onDrag(.ended($0.translation, velocity: $0.velocity)) }
                 )
                 .gesture(
                     SpatialTapGesture()

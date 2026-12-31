@@ -172,7 +172,7 @@ struct DeletedAssetViewer: View {
             case nil:
                 break
             }
-        case .ended(let translation):
+        case .ended(let translation, _):
             let axis = dragAxis
             dragAxis = nil
             if axis == .vertical {
