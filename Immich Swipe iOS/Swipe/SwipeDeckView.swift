@@ -1074,6 +1074,14 @@ final class CardMotion {
         }
     }
 
+    /// The Undo button and its shortcut. Ignored while a card flies off: that swipe isn't recorded until it
+    /// lands, so undoing now would bring back the photo before it, and the swipe would then skip past that one.
+    func undoFromButton(in model: DeckModel) {
+        guard !isFlying else { return }
+        signal(.undo)
+        model.undo()
+    }
+
     /// Undo by pulling down: the card slips a short way down while fading out, then the previous card
     /// rises back into place from the same spot, fading in. A short slide keeps it brief; Android's
     /// full-screen slide (`SwipeCard.kt`) felt like too much travel here.
@@ -1305,8 +1313,7 @@ private struct DeckBottomBar: View {
             }
             HStack(spacing: 0) {
                 BarButton(title: "Undo", systemImage: "arrow.uturn.backward", showsTitle: showsTitles) {
-                    motion.signal(.undo)
-                    model.undo()
+                    motion.undoFromButton(in: model)
                 }
                 .keyboardShortcut("z", modifiers: .command)
                 .disabled(!model.deck.canUndo)

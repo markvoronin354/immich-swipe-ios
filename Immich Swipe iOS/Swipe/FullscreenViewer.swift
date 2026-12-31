@@ -145,6 +145,8 @@ struct FullscreenViewer: View {
             swipe: { swipe($0, toward: $1) },
             close: { dismiss() },
             undo: {
+                // As on the card: a swipe still flying off isn't recorded yet, and would skip the photo brought back.
+                guard !isFlying else { return }
                 if model.deck.canUndo { feedback.signal(.undo) }
                 model.undo()
             },

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Immich_Swipe_iOS
 
@@ -300,6 +301,41 @@ struct DeckModelTests {
         #expect(saved["d"] == nil)
         #expect(model.deck.current?.id == "d")
         #expect(model.saveError == nil)
+    }
+
+    @Test func theUndoButtonIsIgnoredWhileACardFliesOff() async {
+        serveThreePages()
+        let model = makeModel(.all)
+        await model.load()
+        model.decide(.keep)
+        #expect(model.deck.current?.id == "d")
+
+        // Without a view the flight ends within `fly`, so Undo is tapped as the card starts to move.
+        let motion = CardMotion()
+        var tappedInFlight = false
+        withObservationTracking { _ = motion.offset } onChange: {
+            MainActor.assumeIsolated {
+                tappedInFlight = motion.isFlying
+                motion.undoFromButton(in: model)
+            }
+        }
+        motion.fly(.delete, toward: .leading, in: model)
+
+        // The photo sorted before stays sorted, and the swipe landed on its own photo.
+        #expect(tappedInFlight)
+        #expect(model.deck.history == ["e", "d"])
+        #expect(model.deck.current?.id == "c")
+    }
+
+    @Test func theUndoButtonBringsBackTheLastPhoto() async {
+        serveThreePages()
+        let model = makeModel(.all)
+        await model.load()
+        model.decide(.keep)
+
+        CardMotion().undoFromButton(in: model)
+        #expect(model.deck.current?.id == "e")
+        #expect(model.deck.history.isEmpty)
     }
 
     @Test func onlyTheSwipeThatSortsTheLastPhotoCelebrates() async {
