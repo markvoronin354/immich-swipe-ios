@@ -77,7 +77,7 @@ struct SwipeDeckView: View {
                 .accessibilityLabel("Asset timeline")
 
                 if prefs.showTimeline {
-                    DeckTimelineStrip(model: model)
+                    DeckTimelineStrip(model: model, motion: motion)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
@@ -1147,6 +1147,25 @@ final class CardMotion {
         model.undo()
     }
 
+    /// A photo tapped in the timeline while a card was moving by itself, to go to once it's done.
+    private var waitingJump: Asset.ID?
+
+    /// Shows a photo tapped in the timeline. A card flying off lands first: its swipe isn't recorded until then, and
+    /// would move the deck on from the photo tapped.
+    func jump(to assetID: Asset.ID, in model: DeckModel) {
+        if isFlying {
+            waitingJump = assetID
+        } else {
+            model.move(toAssetID: assetID)
+        }
+    }
+
+    private func finishWaitingJump(in model: DeckModel) {
+        guard let assetID = waitingJump else { return }
+        waitingJump = nil
+        model.move(toAssetID: assetID)
+    }
+
     /// Undo by pulling down: the card slips a short way down while fading out, then the previous card
     /// rises back into place from the same spot, fading in. A short slide keeps it brief; Android's
     /// full-screen slide (`SwipeCard.kt`) felt like too much travel here.
@@ -1172,6 +1191,7 @@ final class CardMotion {
                 self.isRestoring = false
                 self.isFlying = false
                 self.heldBackCard = nil
+                self.finishWaitingJump(in: model)
             }
         }
     }
@@ -1225,6 +1245,7 @@ final class CardMotion {
             transaction.disablesAnimations = true
             withTransaction(transaction) {
                 model.swipe(action, on: assetID)
+                self.finishWaitingJump(in: model)
                 self.offset = .zero
             }
             self.isFlying = false

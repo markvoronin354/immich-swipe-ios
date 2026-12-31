@@ -317,6 +317,7 @@ Known gaps, both minor:
 - [x] The Undo button, its shortcut and the viewer's Undo do nothing during the flight (`CardMotion.undoFromButton`).
   The swipe already stayed with its own photo on iOS, but then moved the deck past the one Undo had brought back.
   Android drops the swipe instead. Tests in `DeckModelTests`.
+- [x] A timeline thumbnail tapped during the flight is shown once the swipe has landed (`CardMotion.jump`).
 
 ### 6.2 Rounded corners on the photo itself (3cb16bd). Done
 - [x] Photos, GIFs, originals, videos and live photos on a card have the card's 28 pt corners whatever their shape

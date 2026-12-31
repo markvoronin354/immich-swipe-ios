@@ -327,6 +327,31 @@ struct DeckModelTests {
         #expect(model.deck.current?.id == "c")
     }
 
+    @Test func aTimelineTapWhileACardFliesOffIsKeptUntilItLands() async {
+        serveThreePages()
+        let model = makeModel(.all)
+        await model.load()
+
+        // Without a view the flight ends within `fly`, so the thumbnail is tapped as the card starts to move.
+        let motion = CardMotion()
+        withObservationTracking { _ = motion.offset } onChange: {
+            MainActor.assumeIsolated {
+                #expect(motion.isFlying)
+                motion.jump(to: "b", in: model)
+                #expect(model.deck.current?.id == "e", "not before the swipe has landed")
+            }
+        }
+        motion.fly(.delete, toward: .leading, in: model)
+        #expect(model.deck.decisions == ["e": .delete])
+        #expect(model.deck.current?.id == "b")
+
+        // Only once: the next swipe moves on as usual, and a tap with nothing flying goes straight there.
+        motion.fly(.keep, toward: .trailing, in: model)
+        #expect(model.deck.current?.id == "a")
+        motion.jump(to: "d", in: model)
+        #expect(model.deck.current?.id == "d")
+    }
+
     @Test func theUndoButtonBringsBackTheLastPhoto() async {
         serveThreePages()
         let model = makeModel(.all)

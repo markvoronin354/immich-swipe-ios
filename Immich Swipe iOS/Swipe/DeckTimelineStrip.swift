@@ -4,6 +4,7 @@ import SwiftUI
 /// badge for their decision; tapping any thumbnail shows that photo.
 struct DeckTimelineStrip: View {
     let model: DeckModel
+    let motion: CardMotion
 
     @State private var hasPositioned = false
 
@@ -27,7 +28,7 @@ struct DeckTimelineStrip: View {
                             isLocked: asset.isLocked,
                             rotation: model.rotation(of: asset)
                         )
-                        .onTapGesture { model.move(toAssetID: asset.id) }
+                        .onTapGesture { motion.jump(to: asset.id, in: model) }
                         .id(asset.id)
                     }
                 }
